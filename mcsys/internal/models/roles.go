@@ -1,0 +1,9 @@
+package models
+
+type Role struct {
+	ID   int    `gorm:"primaryKey" json:"id"`
+	Name string `json:"name"`
+
+	PermissionRoles []PermissionRole `json:"permission_roles"`
+	Users           []User           `json:"users"`
+}
