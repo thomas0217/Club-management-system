@@ -10,7 +10,7 @@ import (
 func main() {
 	cfg := config.Load()
 
-	db := database.Connect(cfg.Database)
+	db := database.Connect(cfg)
 	r := router.SetupRouter(db, cfg)
 
 	log.Println("Server running on :" + cfg.ServerPort)

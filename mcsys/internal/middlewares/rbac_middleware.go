@@ -7,28 +7,20 @@ import (
 	"gorm.io/gorm"
 )
 
-type RBACMiddleware struct {
-	db *gorm.DB
-}
-
-func NewRBACMiddleware(db *gorm.DB) *RBACMiddleware {
-	return &RBACMiddleware{db: db}
-}
-
-func (m *RBACMiddleware) CheckPermission(target string, level int) gin.HandlerFunc {
+func RBACMiddleware(db *gorm.DB, target string, action string) gin.HandlerFunc {
 	return func(c *gin.Context) {
 		roleID, exists := c.Get("roleID")
 		if !exists {
-			c.JSON(http.StatusUnauthorized, gin.H{"error": "Role ID not found in context"})
+			c.JSON(http.StatusForbidden, gin.H{"error": "Role not found in context"})
 			c.Abort()
 			return
 		}
 
 		// Check if the role has the required permission
 		var count int64
-		err := m.db.Table("permission_roles").
+		err := db.Table("permission_roles").
 			Joins("JOIN permissions ON permissions.id = permission_roles.permission_id").
-			Where("permission_roles.role_id = ? AND permissions.target = ? AND permissions.level >= ?", roleID, target, level).
+			Where("permission_roles.role_id = ? AND permissions.target = ? AND permissions.action = ?", roleID, target, action).
 			Count(&count).Error
 
 		if err != nil {
@@ -38,7 +30,7 @@ func (m *RBACMiddleware) CheckPermission(target string, level int) gin.HandlerFu
 		}
 
 		if count == 0 {
-			c.JSON(http.StatusForbidden, gin.H{"error": "Insufficient permissions"})
+			c.JSON(http.StatusForbidden, gin.H{"error": "Permission denied"})
 			c.Abort()
 			return
 		}

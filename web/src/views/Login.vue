@@ -23,6 +23,7 @@
             placeholder="Enter your password"
           />
         </div>
+        <>
         <button type="submit" :disabled="loading">
           {{ loading ? 'Logging in...' : 'Login' }}
         </button>
@@ -65,6 +66,7 @@ const handleLogin = async () => {
   justify-content: center;
   align-items: center;
   height: 100vh;
+  width: 150vh;
   background-color: #f0f2f5;
 }
 
@@ -74,7 +76,7 @@ const handleLogin = async () => {
   border-radius: 8px;
   box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
   width: 100%;
-  max-width: 400px;
+  max-width: 450px;
 }
 
 h2 {
@@ -84,6 +86,8 @@ h2 {
 }
 
 .form-group {
+  text-align: left;
+  font-size: 1.15rem;
   margin-bottom: 1rem;
 }
 
@@ -94,7 +98,7 @@ label {
 }
 
 input {
-  width: 100%;
+  width: 95%;
   padding: 0.75rem;
   border: 1px solid #ddd;
   border-radius: 4px;

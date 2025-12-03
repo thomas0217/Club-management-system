@@ -8,9 +8,11 @@ import (
 )
 
 type Config struct {
-	ServerPort string
-	Database   DatabaseConfig
-	JWTSecret  string
+	ServerPort    string
+	Database      DatabaseConfig
+	JWTSecret     string
+	AdminAccount  string
+	AdminPassword string
 }
 
 type DatabaseConfig struct {
@@ -37,7 +39,9 @@ func Load() *Config {
 			Port:     getEnv("DB_PORT", "5432"),
 			SSLMode:  getEnv("DB_SSLMODE", "disable"),
 		},
-		JWTSecret: getEnv("JWT_SECRET", "your_jwt_secret_key"),
+		JWTSecret:     getEnv("JWT_SECRET", "your_jwt_secret_key"),
+		AdminAccount:  getEnv("ADMIN_ACCOUNT", "admin"),
+		AdminPassword: getEnv("ADMIN_PASSWORD", "admin123"),
 	}
 }
 
