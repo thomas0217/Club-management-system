@@ -2,20 +2,17 @@ package main
 
 import (
 	"log"
+	"mcsys/internal/config"
 	"mcsys/internal/database"
 	"mcsys/internal/router"
-
-	"github.com/joho/godotenv"
 )
 
 func main() {
-	if err := godotenv.Load(); err != nil {
-		log.Println("No .env file found")
-	}
+	cfg := config.Load()
 
-	db := database.Connect()
-	r := router.SetupRouter(db)
+	db := database.Connect(cfg.Database)
+	r := router.SetupRouter(db, cfg)
 
-	log.Println("Server running on :8080")
-	r.Run(":8080")
+	log.Println("Server running on :" + cfg.ServerPort)
+	r.Run(":" + cfg.ServerPort)
 }

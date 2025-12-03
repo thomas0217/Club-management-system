@@ -1,6 +1,7 @@
 package router
 
 import (
+	"mcsys/internal/config"
 	"mcsys/internal/controllers"
 	"mcsys/internal/middlewares"
 	"mcsys/internal/repositories"
@@ -10,7 +11,7 @@ import (
 	"gorm.io/gorm"
 )
 
-func SetupRouter(db *gorm.DB) *gin.Engine {
+func SetupRouter(db *gorm.DB, cfg *config.Config) *gin.Engine {
 	r := gin.Default()
 
 	// Repositories
@@ -54,7 +55,7 @@ func SetupRouter(db *gorm.DB) *gin.Engine {
 	})
 
 	api := r.Group("/api/v1")
-	api.Use(middlewares.AuthMiddleware())
+	api.Use(middlewares.AuthMiddleware(cfg.JWTSecret))
 	{
 		// Users
 		api.POST("/users", userCtrl.Create)
