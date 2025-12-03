@@ -1,24 +1,35 @@
 import { defineStore } from 'pinia';
 import { ref, computed } from 'vue';
 import api from '../api/axios';
-import { useRouter } from 'vue-router';
+import { jwtDecode } from 'jwt-decode';
+import type { User, DecodedToken } from '../types';
 
 export const useAuthStore = defineStore('auth', () => {
   const token = ref(localStorage.getItem('token') || '');
-  const user = ref(null);
-  const router = useRouter();
+  const user = ref<User | null>(null);
 
   const isAuthenticated = computed(() => !!token.value);
+  const isAdmin = computed(() => user.value?.role?.name === 'Admin');
+
+  async function fetchUser() {
+    if (!token.value) return;
+    try {
+      const decoded: DecodedToken = jwtDecode(token.value);
+      const response = await api.get(`/users/${decoded.user_id}`);
+      user.value = response.data;
+    } catch (error) {
+      console.error('Failed to fetch user:', error);
+      logout();
+    }
+  }
 
   async function login(account: string, password: string) {
     try {
-      // Assuming the backend will have this endpoint
       const response = await api.post('/login', { account, password });
       token.value = response.data.token;
       localStorage.setItem('token', token.value);
       
-      // Optional: Fetch user profile after login
-      // await fetchUser();
+      await fetchUser();
       
       return true;
     } catch (error) {
@@ -31,8 +42,12 @@ export const useAuthStore = defineStore('auth', () => {
     token.value = '';
     user.value = null;
     localStorage.removeItem('token');
-    // router.push('/login'); // Can be handled in component or here
   }
 
-  return { token, user, isAuthenticated, login, logout };
+  // Attempt to restore user session on init
+  if (token.value) {
+    fetchUser();
+  }
+
+  return { token, user, isAuthenticated, isAdmin, login, logout, fetchUser };
 });

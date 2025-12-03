@@ -1,36 +1,42 @@
 <template>
   <div class="home">
     <h1>Welcome to MCSYS</h1>
-    <p>You are logged in!</p>
-    <button @click="handleLogout">Logout</button>
+    <div class="welcome-card">
+      <p>Hello, <strong>{{ authStore.user?.name }}</strong>!</p>
+      <p>Role: <span class="role-badge">{{ authStore.user?.role?.name }}</span></p>
+    </div>
   </div>
 </template>
 
 <script setup lang="ts">
 import { useAuthStore } from '../stores/auth';
-import { useRouter } from 'vue-router';
 
 const authStore = useAuthStore();
-const router = useRouter();
-
-const handleLogout = () => {
-  authStore.logout();
-  router.push('/login');
-};
 </script>
 
 <style scoped>
 .home {
-  padding: 2rem;
-  text-align: center;
+  max-width: 800px;
+  margin: 0 auto;
 }
 
-button {
-  padding: 0.5rem 1rem;
-  background-color: #dc3545;
+h1 {
+  color: #2c3e50;
+  margin-bottom: 2rem;
+}
+
+.welcome-card {
+  background: white;
+  padding: 2rem;
+  border-radius: 8px;
+  box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+}
+
+.role-badge {
+  background-color: #3498db;
   color: white;
-  border: none;
+  padding: 0.25rem 0.5rem;
   border-radius: 4px;
-  cursor: pointer;
+  font-size: 0.9rem;
 }
 </style>

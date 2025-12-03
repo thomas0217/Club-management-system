@@ -20,19 +20,19 @@ func (r *UserRepository) Create(user *models.User) error {
 
 func (r *UserRepository) GetAll() ([]models.User, error) {
 	var users []models.User
-	err := r.db.Find(&users).Error
+	err := r.db.Preload("Role").Find(&users).Error
 	return users, err
 }
 
 func (r *UserRepository) GetByID(id int) (*models.User, error) {
 	var user models.User
-	err := r.db.First(&user, id).Error
+	err := r.db.Preload("Role").First(&user, id).Error
 	return &user, err
 }
 
 func (r *UserRepository) GetByAccount(account string) (*models.User, error) {
 	var user models.User
-	err := r.db.Where("account = ?", account).First(&user).Error
+	err := r.db.Preload("Role").Where("account = ?", account).First(&user).Error
 	return &user, err
 }
 

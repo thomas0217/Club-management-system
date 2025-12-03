@@ -1,5 +1,6 @@
 import { createRouter, createWebHistory } from 'vue-router';
 import Login from '../views/Login.vue';
+import MainLayout from '../layouts/MainLayout.vue';
 import { useAuthStore } from '../stores/auth';
 
 const router = createRouter({
@@ -13,20 +14,39 @@ const router = createRouter({
     },
     {
       path: '/',
-      name: 'home',
-      component: () => import('../views/Home.vue'), // We'll create a dummy Home view
-      meta: { requiresAuth: true }
+      component: MainLayout,
+      meta: { requiresAuth: true },
+      children: [
+        {
+          path: '',
+          name: 'home',
+          component: () => import('../views/Home.vue'),
+        },
+        {
+          path: 'users',
+          name: 'users',
+          component: () => import('../views/UserManagement.vue'),
+          meta: { requiresAdmin: true }
+        }
+      ]
     }
   ]
 });
 
-router.beforeEach((to, from, next) => {
+router.beforeEach(async (to, _from, next) => {
   const authStore = useAuthStore();
   
+  // Wait for user to be fetched if token exists but user is null
+  if (authStore.token && !authStore.user) {
+    await authStore.fetchUser();
+  }
+
   if (to.meta.requiresAuth && !authStore.isAuthenticated) {
     next('/login');
   } else if (to.meta.guest && authStore.isAuthenticated) {
     next('/');
+  } else if (to.meta.requiresAdmin && !authStore.isAdmin) {
+    next('/'); // Redirect to home if not admin
   } else {
     next();
   }
