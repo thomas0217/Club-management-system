@@ -14,6 +14,9 @@ import (
 func SetupRouter(db *gorm.DB, cfg *config.Config) *gin.Engine {
 	r := gin.Default()
 
+	// Middleware
+	r.Use(middlewares.CORSMiddleware())
+
 	// Repositories
 	userRepo := repositories.NewUserRepository(db)
 	roleRepo := repositories.NewRoleRepository(db)
@@ -27,7 +30,7 @@ func SetupRouter(db *gorm.DB, cfg *config.Config) *gin.Engine {
 	receiptRepo := repositories.NewReceiptRepository(db)
 
 	// Services
-	userService := services.NewUserService(userRepo)
+	userService := services.NewUserService(userRepo, cfg.JWTSecret)
 	roleService := services.NewRoleService(roleRepo)
 	permissionService := services.NewPermissionService(permissionRepo)
 	permissionRoleService := services.NewPermissionRoleService(permissionRoleRepo)
@@ -53,6 +56,9 @@ func SetupRouter(db *gorm.DB, cfg *config.Config) *gin.Engine {
 	r.GET("/ping", func(c *gin.Context) {
 		c.JSON(200, gin.H{"message": "pong"})
 	})
+
+	// Public Routes
+	r.POST("/api/v1/login", userCtrl.Login)
 
 	api := r.Group("/api/v1")
 	api.Use(middlewares.AuthMiddleware(cfg.JWTSecret))

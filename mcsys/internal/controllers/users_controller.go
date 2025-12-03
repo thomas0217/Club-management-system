@@ -17,6 +17,26 @@ func NewUserController(service *services.UserService) *UserController {
 	return &UserController{service: service}
 }
 
+func (ctrl *UserController) Login(c *gin.Context) {
+	var credentials struct {
+		Account  string `json:"account"`
+		Password string `json:"password"`
+	}
+
+	if err := c.ShouldBindJSON(&credentials); err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid request"})
+		return
+	}
+
+	token, err := ctrl.service.Login(credentials.Account, credentials.Password)
+	if err != nil {
+		c.JSON(http.StatusUnauthorized, gin.H{"error": err.Error()})
+		return
+	}
+
+	c.JSON(http.StatusOK, gin.H{"token": token})
+}
+
 func (ctrl *UserController) Create(c *gin.Context) {
 	var user models.User
 	if err := c.ShouldBindJSON(&user); err != nil {

@@ -1,18 +1,42 @@
 package services
 
 import (
+	"errors"
 	"mcsys/internal/models"
 	"mcsys/internal/repositories"
+	"time"
 
+	"github.com/golang-jwt/jwt/v5"
 	"golang.org/x/crypto/bcrypt"
 )
 
 type UserService struct {
-	repo *repositories.UserRepository
+	repo      *repositories.UserRepository
+	jwtSecret string
 }
 
-func NewUserService(repo *repositories.UserRepository) *UserService {
-	return &UserService{repo: repo}
+func NewUserService(repo *repositories.UserRepository, jwtSecret string) *UserService {
+	return &UserService{repo: repo, jwtSecret: jwtSecret}
+}
+
+func (s *UserService) Login(account, password string) (string, error) {
+	user, err := s.repo.GetByAccount(account)
+	if err != nil {
+		return "", errors.New("invalid credentials")
+	}
+
+	if err := bcrypt.CompareHashAndPassword([]byte(user.Password), []byte(password)); err != nil {
+		return "", errors.New("invalid credentials")
+	}
+
+	// Generate JWT
+	token := jwt.NewWithClaims(jwt.SigningMethodHS256, jwt.MapClaims{
+		"user_id": user.ID,
+		"role_id": user.RoleID,
+		"exp":     time.Now().Add(time.Hour * 24).Unix(),
+	})
+
+	return token.SignedString([]byte(s.jwtSecret))
 }
 
 func (s *UserService) Create(user *models.User) error {
