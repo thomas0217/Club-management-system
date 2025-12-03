@@ -2,7 +2,7 @@ package controllers
 
 import (
 	"mcsys/internal/models"
-	"mcsys/internal/repositories"
+	"mcsys/internal/services"
 	"net/http"
 	"strconv"
 
@@ -10,11 +10,11 @@ import (
 )
 
 type TeamUserController struct {
-	repo *repositories.TeamUserRepository
+	service *services.TeamUserService
 }
 
-func NewTeamUserController(repo *repositories.TeamUserRepository) *TeamUserController {
-	return &TeamUserController{repo: repo}
+func NewTeamUserController(service *services.TeamUserService) *TeamUserController {
+	return &TeamUserController{service: service}
 }
 
 func (ctrl *TeamUserController) Create(c *gin.Context) {
@@ -24,7 +24,7 @@ func (ctrl *TeamUserController) Create(c *gin.Context) {
 		return
 	}
 
-	if err := ctrl.repo.Create(&teamUser); err != nil {
+	if err := ctrl.service.Create(&teamUser); err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
 		return
 	}
@@ -33,7 +33,7 @@ func (ctrl *TeamUserController) Create(c *gin.Context) {
 }
 
 func (ctrl *TeamUserController) GetAll(c *gin.Context) {
-	teamUsers, err := ctrl.repo.GetAll()
+	teamUsers, err := ctrl.service.GetAll()
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
 		return
@@ -54,7 +54,7 @@ func (ctrl *TeamUserController) GetByID(c *gin.Context) {
 		return
 	}
 
-	teamUser, err := ctrl.repo.GetByID(teamID, userID)
+	teamUser, err := ctrl.service.GetByID(teamID, userID)
 	if err != nil {
 		c.JSON(http.StatusNotFound, gin.H{"error": "TeamUser not found"})
 		return
@@ -83,7 +83,7 @@ func (ctrl *TeamUserController) Update(c *gin.Context) {
 	teamUser.TeamID = teamID
 	teamUser.UserID = userID
 
-	if err := ctrl.repo.Update(&teamUser); err != nil {
+	if err := ctrl.service.Update(&teamUser); err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
 		return
 	}
@@ -103,7 +103,7 @@ func (ctrl *TeamUserController) Delete(c *gin.Context) {
 		return
 	}
 
-	if err := ctrl.repo.Delete(teamID, userID); err != nil {
+	if err := ctrl.service.Delete(teamID, userID); err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
 		return
 	}

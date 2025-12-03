@@ -2,7 +2,7 @@ package controllers
 
 import (
 	"mcsys/internal/models"
-	"mcsys/internal/repositories"
+	"mcsys/internal/services"
 	"net/http"
 	"strconv"
 
@@ -10,11 +10,11 @@ import (
 )
 
 type TeamController struct {
-	repo *repositories.TeamRepository
+	service *services.TeamService
 }
 
-func NewTeamController(repo *repositories.TeamRepository) *TeamController {
-	return &TeamController{repo: repo}
+func NewTeamController(service *services.TeamService) *TeamController {
+	return &TeamController{service: service}
 }
 
 func (ctrl *TeamController) Create(c *gin.Context) {
@@ -24,7 +24,7 @@ func (ctrl *TeamController) Create(c *gin.Context) {
 		return
 	}
 
-	if err := ctrl.repo.Create(&team); err != nil {
+	if err := ctrl.service.Create(&team); err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
 		return
 	}
@@ -33,7 +33,7 @@ func (ctrl *TeamController) Create(c *gin.Context) {
 }
 
 func (ctrl *TeamController) GetAll(c *gin.Context) {
-	teams, err := ctrl.repo.GetAll()
+	teams, err := ctrl.service.GetAll()
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
 		return
@@ -49,7 +49,7 @@ func (ctrl *TeamController) GetByID(c *gin.Context) {
 		return
 	}
 
-	team, err := ctrl.repo.GetByID(id)
+	team, err := ctrl.service.GetByID(id)
 	if err != nil {
 		c.JSON(http.StatusNotFound, gin.H{"error": "Team not found"})
 		return
@@ -72,7 +72,7 @@ func (ctrl *TeamController) Update(c *gin.Context) {
 	}
 	team.ID = id
 
-	if err := ctrl.repo.Update(&team); err != nil {
+	if err := ctrl.service.Update(&team); err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
 		return
 	}
@@ -87,7 +87,7 @@ func (ctrl *TeamController) Delete(c *gin.Context) {
 		return
 	}
 
-	if err := ctrl.repo.Delete(id); err != nil {
+	if err := ctrl.service.Delete(id); err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
 		return
 	}

@@ -2,7 +2,7 @@ package controllers
 
 import (
 	"mcsys/internal/models"
-	"mcsys/internal/repositories"
+	"mcsys/internal/services"
 	"net/http"
 	"strconv"
 
@@ -10,11 +10,11 @@ import (
 )
 
 type EventController struct {
-	repo *repositories.EventRepository
+	service *services.EventService
 }
 
-func NewEventController(repo *repositories.EventRepository) *EventController {
-	return &EventController{repo: repo}
+func NewEventController(service *services.EventService) *EventController {
+	return &EventController{service: service}
 }
 
 func (ctrl *EventController) Create(c *gin.Context) {
@@ -24,7 +24,7 @@ func (ctrl *EventController) Create(c *gin.Context) {
 		return
 	}
 
-	if err := ctrl.repo.Create(&event); err != nil {
+	if err := ctrl.service.Create(&event); err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
 		return
 	}
@@ -33,7 +33,7 @@ func (ctrl *EventController) Create(c *gin.Context) {
 }
 
 func (ctrl *EventController) GetAll(c *gin.Context) {
-	events, err := ctrl.repo.GetAll()
+	events, err := ctrl.service.GetAll()
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
 		return
@@ -49,7 +49,7 @@ func (ctrl *EventController) GetByID(c *gin.Context) {
 		return
 	}
 
-	event, err := ctrl.repo.GetByID(id)
+	event, err := ctrl.service.GetByID(id)
 	if err != nil {
 		c.JSON(http.StatusNotFound, gin.H{"error": "Event not found"})
 		return
@@ -72,7 +72,7 @@ func (ctrl *EventController) Update(c *gin.Context) {
 	}
 	event.ID = id
 
-	if err := ctrl.repo.Update(&event); err != nil {
+	if err := ctrl.service.Update(&event); err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
 		return
 	}
@@ -87,7 +87,7 @@ func (ctrl *EventController) Delete(c *gin.Context) {
 		return
 	}
 
-	if err := ctrl.repo.Delete(id); err != nil {
+	if err := ctrl.service.Delete(id); err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
 		return
 	}

@@ -2,7 +2,7 @@ package controllers
 
 import (
 	"mcsys/internal/models"
-	"mcsys/internal/repositories"
+	"mcsys/internal/services"
 	"net/http"
 	"strconv"
 
@@ -10,11 +10,11 @@ import (
 )
 
 type TransactionController struct {
-	repo *repositories.TransactionRepository
+	service *services.TransactionService
 }
 
-func NewTransactionController(repo *repositories.TransactionRepository) *TransactionController {
-	return &TransactionController{repo: repo}
+func NewTransactionController(service *services.TransactionService) *TransactionController {
+	return &TransactionController{service: service}
 }
 
 func (ctrl *TransactionController) Create(c *gin.Context) {
@@ -24,7 +24,7 @@ func (ctrl *TransactionController) Create(c *gin.Context) {
 		return
 	}
 
-	if err := ctrl.repo.Create(&transaction); err != nil {
+	if err := ctrl.service.Create(&transaction); err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
 		return
 	}
@@ -33,7 +33,7 @@ func (ctrl *TransactionController) Create(c *gin.Context) {
 }
 
 func (ctrl *TransactionController) GetAll(c *gin.Context) {
-	transactions, err := ctrl.repo.GetAll()
+	transactions, err := ctrl.service.GetAll()
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
 		return
@@ -49,7 +49,7 @@ func (ctrl *TransactionController) GetByID(c *gin.Context) {
 		return
 	}
 
-	transaction, err := ctrl.repo.GetByID(id)
+	transaction, err := ctrl.service.GetByID(id)
 	if err != nil {
 		c.JSON(http.StatusNotFound, gin.H{"error": "Transaction not found"})
 		return
@@ -72,7 +72,7 @@ func (ctrl *TransactionController) Update(c *gin.Context) {
 	}
 	transaction.ID = id
 
-	if err := ctrl.repo.Update(&transaction); err != nil {
+	if err := ctrl.service.Update(&transaction); err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
 		return
 	}
@@ -87,7 +87,7 @@ func (ctrl *TransactionController) Delete(c *gin.Context) {
 		return
 	}
 
-	if err := ctrl.repo.Delete(id); err != nil {
+	if err := ctrl.service.Delete(id); err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
 		return
 	}

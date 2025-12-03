@@ -2,7 +2,7 @@ package controllers
 
 import (
 	"mcsys/internal/models"
-	"mcsys/internal/repositories"
+	"mcsys/internal/services"
 	"net/http"
 	"strconv"
 
@@ -10,11 +10,11 @@ import (
 )
 
 type UserController struct {
-	repo *repositories.UserRepository
+	service *services.UserService
 }
 
-func NewUserController(repo *repositories.UserRepository) *UserController {
-	return &UserController{repo: repo}
+func NewUserController(service *services.UserService) *UserController {
+	return &UserController{service: service}
 }
 
 func (ctrl *UserController) Create(c *gin.Context) {
@@ -24,7 +24,7 @@ func (ctrl *UserController) Create(c *gin.Context) {
 		return
 	}
 
-	if err := ctrl.repo.Create(&user); err != nil {
+	if err := ctrl.service.Create(&user); err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
 		return
 	}
@@ -33,7 +33,7 @@ func (ctrl *UserController) Create(c *gin.Context) {
 }
 
 func (ctrl *UserController) GetAll(c *gin.Context) {
-	users, err := ctrl.repo.GetAll()
+	users, err := ctrl.service.GetAll()
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
 		return
@@ -49,7 +49,7 @@ func (ctrl *UserController) GetByID(c *gin.Context) {
 		return
 	}
 
-	user, err := ctrl.repo.GetByID(id)
+	user, err := ctrl.service.GetByID(id)
 	if err != nil {
 		c.JSON(http.StatusNotFound, gin.H{"error": "User not found"})
 		return
@@ -72,7 +72,7 @@ func (ctrl *UserController) Update(c *gin.Context) {
 	}
 	user.ID = id
 
-	if err := ctrl.repo.Update(&user); err != nil {
+	if err := ctrl.service.Update(&user); err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
 		return
 	}
@@ -87,7 +87,7 @@ func (ctrl *UserController) Delete(c *gin.Context) {
 		return
 	}
 
-	if err := ctrl.repo.Delete(id); err != nil {
+	if err := ctrl.service.Delete(id); err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
 		return
 	}

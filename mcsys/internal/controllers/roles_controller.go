@@ -2,7 +2,7 @@ package controllers
 
 import (
 	"mcsys/internal/models"
-	"mcsys/internal/repositories"
+	"mcsys/internal/services"
 	"net/http"
 	"strconv"
 
@@ -10,11 +10,11 @@ import (
 )
 
 type RoleController struct {
-	repo *repositories.RoleRepository
+	service *services.RoleService
 }
 
-func NewRoleController(repo *repositories.RoleRepository) *RoleController {
-	return &RoleController{repo: repo}
+func NewRoleController(service *services.RoleService) *RoleController {
+	return &RoleController{service: service}
 }
 
 func (ctrl *RoleController) Create(c *gin.Context) {
@@ -24,7 +24,7 @@ func (ctrl *RoleController) Create(c *gin.Context) {
 		return
 	}
 
-	if err := ctrl.repo.Create(&role); err != nil {
+	if err := ctrl.service.Create(&role); err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
 		return
 	}
@@ -33,7 +33,7 @@ func (ctrl *RoleController) Create(c *gin.Context) {
 }
 
 func (ctrl *RoleController) GetAll(c *gin.Context) {
-	roles, err := ctrl.repo.GetAll()
+	roles, err := ctrl.service.GetAll()
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
 		return
@@ -49,7 +49,7 @@ func (ctrl *RoleController) GetByID(c *gin.Context) {
 		return
 	}
 
-	role, err := ctrl.repo.GetByID(id)
+	role, err := ctrl.service.GetByID(id)
 	if err != nil {
 		c.JSON(http.StatusNotFound, gin.H{"error": "Role not found"})
 		return
@@ -72,7 +72,7 @@ func (ctrl *RoleController) Update(c *gin.Context) {
 	}
 	role.ID = id
 
-	if err := ctrl.repo.Update(&role); err != nil {
+	if err := ctrl.service.Update(&role); err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
 		return
 	}
@@ -87,7 +87,7 @@ func (ctrl *RoleController) Delete(c *gin.Context) {
 		return
 	}
 
-	if err := ctrl.repo.Delete(id); err != nil {
+	if err := ctrl.service.Delete(id); err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
 		return
 	}

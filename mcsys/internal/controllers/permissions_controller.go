@@ -2,7 +2,7 @@ package controllers
 
 import (
 	"mcsys/internal/models"
-	"mcsys/internal/repositories"
+	"mcsys/internal/services"
 	"net/http"
 	"strconv"
 
@@ -10,11 +10,11 @@ import (
 )
 
 type PermissionController struct {
-	repo *repositories.PermissionRepository
+	service *services.PermissionService
 }
 
-func NewPermissionController(repo *repositories.PermissionRepository) *PermissionController {
-	return &PermissionController{repo: repo}
+func NewPermissionController(service *services.PermissionService) *PermissionController {
+	return &PermissionController{service: service}
 }
 
 func (ctrl *PermissionController) Create(c *gin.Context) {
@@ -24,7 +24,7 @@ func (ctrl *PermissionController) Create(c *gin.Context) {
 		return
 	}
 
-	if err := ctrl.repo.Create(&permission); err != nil {
+	if err := ctrl.service.Create(&permission); err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
 		return
 	}
@@ -33,7 +33,7 @@ func (ctrl *PermissionController) Create(c *gin.Context) {
 }
 
 func (ctrl *PermissionController) GetAll(c *gin.Context) {
-	permissions, err := ctrl.repo.GetAll()
+	permissions, err := ctrl.service.GetAll()
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
 		return
@@ -49,7 +49,7 @@ func (ctrl *PermissionController) GetByID(c *gin.Context) {
 		return
 	}
 
-	permission, err := ctrl.repo.GetByID(id)
+	permission, err := ctrl.service.GetByID(id)
 	if err != nil {
 		c.JSON(http.StatusNotFound, gin.H{"error": "Permission not found"})
 		return
@@ -72,7 +72,7 @@ func (ctrl *PermissionController) Update(c *gin.Context) {
 	}
 	permission.ID = id
 
-	if err := ctrl.repo.Update(&permission); err != nil {
+	if err := ctrl.service.Update(&permission); err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
 		return
 	}
@@ -87,7 +87,7 @@ func (ctrl *PermissionController) Delete(c *gin.Context) {
 		return
 	}
 
-	if err := ctrl.repo.Delete(id); err != nil {
+	if err := ctrl.service.Delete(id); err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
 		return
 	}

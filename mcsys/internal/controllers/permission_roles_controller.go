@@ -2,7 +2,7 @@ package controllers
 
 import (
 	"mcsys/internal/models"
-	"mcsys/internal/repositories"
+	"mcsys/internal/services"
 	"net/http"
 	"strconv"
 
@@ -10,11 +10,11 @@ import (
 )
 
 type PermissionRoleController struct {
-	repo *repositories.PermissionRoleRepository
+	service *services.PermissionRoleService
 }
 
-func NewPermissionRoleController(repo *repositories.PermissionRoleRepository) *PermissionRoleController {
-	return &PermissionRoleController{repo: repo}
+func NewPermissionRoleController(service *services.PermissionRoleService) *PermissionRoleController {
+	return &PermissionRoleController{service: service}
 }
 
 func (ctrl *PermissionRoleController) Create(c *gin.Context) {
@@ -24,7 +24,7 @@ func (ctrl *PermissionRoleController) Create(c *gin.Context) {
 		return
 	}
 
-	if err := ctrl.repo.Create(&permissionRole); err != nil {
+	if err := ctrl.service.Create(&permissionRole); err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
 		return
 	}
@@ -33,7 +33,7 @@ func (ctrl *PermissionRoleController) Create(c *gin.Context) {
 }
 
 func (ctrl *PermissionRoleController) GetAll(c *gin.Context) {
-	permissionRoles, err := ctrl.repo.GetAll()
+	permissionRoles, err := ctrl.service.GetAll()
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
 		return
@@ -54,7 +54,7 @@ func (ctrl *PermissionRoleController) GetByID(c *gin.Context) {
 		return
 	}
 
-	permissionRole, err := ctrl.repo.GetByID(roleID, permissionID)
+	permissionRole, err := ctrl.service.GetByID(roleID, permissionID)
 	if err != nil {
 		c.JSON(http.StatusNotFound, gin.H{"error": "PermissionRole not found"})
 		return
@@ -83,7 +83,7 @@ func (ctrl *PermissionRoleController) Update(c *gin.Context) {
 	permissionRole.RoleID = roleID
 	permissionRole.PermissionID = permissionID
 
-	if err := ctrl.repo.Update(&permissionRole); err != nil {
+	if err := ctrl.service.Update(&permissionRole); err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
 		return
 	}
@@ -103,7 +103,7 @@ func (ctrl *PermissionRoleController) Delete(c *gin.Context) {
 		return
 	}
 
-	if err := ctrl.repo.Delete(roleID, permissionID); err != nil {
+	if err := ctrl.service.Delete(roleID, permissionID); err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
 		return
 	}

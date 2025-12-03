@@ -4,6 +4,7 @@ import (
 	"mcsys/internal/controllers"
 	"mcsys/internal/middlewares"
 	"mcsys/internal/repositories"
+	"mcsys/internal/services"
 
 	"github.com/gin-gonic/gin"
 	"gorm.io/gorm"
@@ -24,17 +25,29 @@ func SetupRouter(db *gorm.DB) *gin.Engine {
 	reimbursementRepo := repositories.NewReimbursementRepository(db)
 	receiptRepo := repositories.NewReceiptRepository(db)
 
+	// Services
+	userService := services.NewUserService(userRepo)
+	roleService := services.NewRoleService(roleRepo)
+	permissionService := services.NewPermissionService(permissionRepo)
+	permissionRoleService := services.NewPermissionRoleService(permissionRoleRepo)
+	teamService := services.NewTeamService(teamRepo)
+	teamUserService := services.NewTeamUserService(teamUserRepo)
+	eventService := services.NewEventService(eventRepo)
+	transactionService := services.NewTransactionService(transactionRepo)
+	reimbursementService := services.NewReimbursementService(reimbursementRepo)
+	receiptService := services.NewReceiptService(receiptRepo)
+
 	// Controllers
-	userCtrl := controllers.NewUserController(userRepo)
-	roleCtrl := controllers.NewRoleController(roleRepo)
-	permissionCtrl := controllers.NewPermissionController(permissionRepo)
-	permissionRoleCtrl := controllers.NewPermissionRoleController(permissionRoleRepo)
-	teamCtrl := controllers.NewTeamController(teamRepo)
-	teamUserCtrl := controllers.NewTeamUserController(teamUserRepo)
-	eventCtrl := controllers.NewEventController(eventRepo)
-	transactionCtrl := controllers.NewTransactionController(transactionRepo)
-	reimbursementCtrl := controllers.NewReimbursementController(reimbursementRepo)
-	receiptCtrl := controllers.NewReceiptController(receiptRepo)
+	userCtrl := controllers.NewUserController(userService)
+	roleCtrl := controllers.NewRoleController(roleService)
+	permissionCtrl := controllers.NewPermissionController(permissionService)
+	permissionRoleCtrl := controllers.NewPermissionRoleController(permissionRoleService)
+	teamCtrl := controllers.NewTeamController(teamService)
+	teamUserCtrl := controllers.NewTeamUserController(teamUserService)
+	eventCtrl := controllers.NewEventController(eventService)
+	transactionCtrl := controllers.NewTransactionController(transactionService)
+	reimbursementCtrl := controllers.NewReimbursementController(reimbursementService)
+	receiptCtrl := controllers.NewReceiptController(receiptService)
 
 	r.GET("/ping", func(c *gin.Context) {
 		c.JSON(200, gin.H{"message": "pong"})

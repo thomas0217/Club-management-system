@@ -2,7 +2,7 @@ package controllers
 
 import (
 	"mcsys/internal/models"
-	"mcsys/internal/repositories"
+	"mcsys/internal/services"
 	"net/http"
 	"strconv"
 
@@ -10,11 +10,11 @@ import (
 )
 
 type ReceiptController struct {
-	repo *repositories.ReceiptRepository
+	service *services.ReceiptService
 }
 
-func NewReceiptController(repo *repositories.ReceiptRepository) *ReceiptController {
-	return &ReceiptController{repo: repo}
+func NewReceiptController(service *services.ReceiptService) *ReceiptController {
+	return &ReceiptController{service: service}
 }
 
 func (ctrl *ReceiptController) Create(c *gin.Context) {
@@ -24,7 +24,7 @@ func (ctrl *ReceiptController) Create(c *gin.Context) {
 		return
 	}
 
-	if err := ctrl.repo.Create(&receipt); err != nil {
+	if err := ctrl.service.Create(&receipt); err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
 		return
 	}
@@ -33,7 +33,7 @@ func (ctrl *ReceiptController) Create(c *gin.Context) {
 }
 
 func (ctrl *ReceiptController) GetAll(c *gin.Context) {
-	receipts, err := ctrl.repo.GetAll()
+	receipts, err := ctrl.service.GetAll()
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
 		return
@@ -49,7 +49,7 @@ func (ctrl *ReceiptController) GetByID(c *gin.Context) {
 		return
 	}
 
-	receipt, err := ctrl.repo.GetByID(id)
+	receipt, err := ctrl.service.GetByID(id)
 	if err != nil {
 		c.JSON(http.StatusNotFound, gin.H{"error": "Receipt not found"})
 		return
@@ -72,7 +72,7 @@ func (ctrl *ReceiptController) Update(c *gin.Context) {
 	}
 	receipt.ID = id
 
-	if err := ctrl.repo.Update(&receipt); err != nil {
+	if err := ctrl.service.Update(&receipt); err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
 		return
 	}
@@ -87,7 +87,7 @@ func (ctrl *ReceiptController) Delete(c *gin.Context) {
 		return
 	}
 
-	if err := ctrl.repo.Delete(id); err != nil {
+	if err := ctrl.service.Delete(id); err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
 		return
 	}
