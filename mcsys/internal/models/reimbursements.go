@@ -21,5 +21,5 @@ type Reimbursement struct {
 	EventID int   `json:"event_id"`
 	Event   Event `gorm:"foreignKey:EventID" json:"event"`
 
-	Receipts []Receipt `json:"receipts"`
+	Receipts []Receipt `json:"receipts" gorm:"foreignKey:ReimID"`
 }

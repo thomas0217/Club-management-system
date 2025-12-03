@@ -22,9 +22,7 @@ type DatabaseConfig struct {
 	SSLMode  string
 }
 
-// Load 读取环境变数并回传 Config 物件
 func Load() *Config {
-	// 尝试载入 .env 档案，如果不存在也没关系 (可能是在 Docker 或正式环境中直接设定了 ENV)
 	if err := godotenv.Load(); err != nil {
 		log.Println("No .env file found, reading from environment variables")
 	}
@@ -43,7 +41,6 @@ func Load() *Config {
 	}
 }
 
-// getEnv 读取环境变数，如果不存在则回传预设值
 func getEnv(key, fallback string) string {
 	if value, exists := os.LookupEnv(key); exists {
 		return value
