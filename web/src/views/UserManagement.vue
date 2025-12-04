@@ -201,9 +201,14 @@ table {
   box-shadow: 0 1px 3px rgba(0,0,0,0.1);
 }
 
+h1 {
+    color: black;
+}
+
 th, td {
   padding: 1rem;
   text-align: left;
+  color: rgb(43, 43, 43);
   border-bottom: 1px solid #eee;
 }
 
@@ -256,14 +261,28 @@ th {
 
 .form-group label {
   display: block;
+  margin-left: 1.0rem;
   margin-bottom: 0.5rem;
+  text-align: left;
+    font-weight: 500;
+    font-size: large;
+    color: rgb(46, 46, 46);
 }
 
 .form-group input, .form-group select {
-  width: 100%;
-  padding: 0.5rem;
-  border: 1px solid #ddd;
-  border-radius: 4px;
+    width: 90%;
+    padding: 0.55rem;
+    border: 1px solid #ddd;
+    border-radius: 4px;
+    text-align: left;
+    display: block;
+    margin: 0 auto 0 auto;
+    font-size: 0.95rem;
+}
+
+.form-group select {
+    width: 95%;
+    font-size: 0.95rem;
 }
 
 .modal-actions {

@@ -61,12 +61,20 @@ func (s *UserService) GetByAccount(account string) (*models.User, error) {
 }
 
 func (s *UserService) Update(user *models.User) error {
+	// Fetch existing user to preserve password if not provided
+	existingUser, err := s.repo.GetByID(user.ID)
+	if err != nil {
+		return err
+	}
+
 	if user.Password != "" {
 		hashedPassword, err := bcrypt.GenerateFromPassword([]byte(user.Password), bcrypt.DefaultCost)
 		if err != nil {
 			return err
 		}
 		user.Password = string(hashedPassword)
+	} else {
+		user.Password = existingUser.Password
 	}
 	return s.repo.Update(user)
 }
