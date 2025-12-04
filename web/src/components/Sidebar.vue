@@ -20,6 +20,16 @@
         User Management
       </router-link>
 
+      <router-link to="/events" class="nav-item" active-class="active">
+        <span class="icon">📅</span>
+        Event Management
+      </router-link>
+
+      <router-link to="/reimbursements" class="nav-item" active-class="active">
+        <span class="icon">💰</span>
+        Reimbursements
+      </router-link>
+
       <!-- Future modules can be added here -->
     </nav>
 

@@ -77,12 +77,13 @@ const handleLogin = async () => {
   box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
   width: 100%;
   max-width: 450px;
+  color: #2c3e50;
 }
 
 h2 {
   text-align: center;
   margin-bottom: 1.5rem;
-  color: #333;
+  color: #2c3e50;
 }
 
 .form-group {
@@ -94,15 +95,24 @@ h2 {
 label {
   display: block;
   margin-bottom: 0.5rem;
-  color: #666;
+  color: #2c3e50;
+  font-weight: 500;
 }
 
 input {
   width: 95%;
   padding: 0.75rem;
-  border: 1px solid #ddd;
+  border: 1px solid #2c3e50;
   border-radius: 4px;
   font-size: 1rem;
+  background-color: #34495e;
+  color: white;
+  color-scheme: dark;
+}
+
+input:focus {
+  outline: none;
+  border-color: #42b983;
 }
 
 button {

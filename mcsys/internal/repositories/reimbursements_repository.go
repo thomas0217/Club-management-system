@@ -20,13 +20,13 @@ func (r *ReimbursementRepository) Create(reimbursement *models.Reimbursement) er
 
 func (r *ReimbursementRepository) GetAll() ([]models.Reimbursement, error) {
 	var reimbursements []models.Reimbursement
-	err := r.db.Find(&reimbursements).Error
+	err := r.db.Preload("Adder").Preload("Team").Preload("Event").Find(&reimbursements).Error
 	return reimbursements, err
 }
 
 func (r *ReimbursementRepository) GetByID(id int) (*models.Reimbursement, error) {
 	var reimbursement models.Reimbursement
-	err := r.db.First(&reimbursement, id).Error
+	err := r.db.Preload("Adder").Preload("Team").Preload("Event").Preload("Receipts").First(&reimbursement, id).Error
 	return &reimbursement, err
 }
 

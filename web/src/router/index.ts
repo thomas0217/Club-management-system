@@ -27,6 +27,16 @@ const router = createRouter({
           name: 'users',
           component: () => import('../views/UserManagement.vue'),
           meta: { requiresAdmin: true }
+        },
+        {
+          path: 'events',
+          name: 'events',
+          component: () => import('../views/EventManagement.vue'),
+        },
+        {
+          path: 'reimbursements',
+          name: 'reimbursements',
+          component: () => import('../views/ReimbursementManagement.vue'),
         }
       ]
     }

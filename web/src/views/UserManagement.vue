@@ -185,6 +185,7 @@ async function saveUser() {
 <style scoped>
 .user-management {
   padding: 2rem;
+  color: #2c3e50;
 }
 
 .header {
@@ -208,7 +209,7 @@ h1 {
 th, td {
   padding: 1rem;
   text-align: left;
-  color: rgb(43, 43, 43);
+  color: #2c3e50;
   border-bottom: 1px solid #eee;
 }
 
@@ -245,6 +246,7 @@ th {
   display: flex;
   justify-content: center;
   align-items: center;
+  z-index: 1000;
 }
 
 .modal {
@@ -253,6 +255,7 @@ th {
   border-radius: 8px;
   width: 100%;
   max-width: 500px;
+  color: #2c3e50;
 }
 
 .form-group {
@@ -272,12 +275,20 @@ th {
 .form-group input, .form-group select {
     width: 90%;
     padding: 0.55rem;
-    border: 1px solid #ddd;
+    border: 1px solid #2c3e50;
     border-radius: 4px;
     text-align: left;
     display: block;
     margin: 0 auto 0 auto;
     font-size: 0.95rem;
+    background-color: #34495e;
+    color: white;
+    color-scheme: dark;
+}
+
+.form-group input:focus, .form-group select:focus {
+  outline: none;
+  border-color: #42b983;
 }
 
 .form-group select {
