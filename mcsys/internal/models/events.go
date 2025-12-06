@@ -8,7 +8,7 @@ type Event struct {
 	Description string    `json:"description"`
 	EventTime   time.Time `json:"event_time"`
 
-	Teams          []Team          `json:"teams"`
-	Transactions   []Transaction   `json:"transactions"`
-	Reimbursements []Reimbursement `json:"reimbursements"`
+	Teams          []Team          `json:"teams" gorm:"foreignKey:EventID"`
+	Transactions   []Transaction   `json:"transactions" gorm:"foreignKey:EventID"`
+	Reimbursements []Reimbursement `json:"reimbursements" gorm:"foreignKey:EventID"`
 }

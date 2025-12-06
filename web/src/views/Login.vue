@@ -23,7 +23,7 @@
             placeholder="Enter your password"
           />
         </div>
-        <>
+        <br>
         <button type="submit" :disabled="loading">
           {{ loading ? 'Logging in...' : 'Login' }}
         </button>

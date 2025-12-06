@@ -20,11 +20,10 @@ export interface DecodedToken {
   exp: number;
 }
 
-export interface Event {
-  id: number;
-  name: string;
-  description: string;
-  event_time: string;
+export interface TeamUser {
+  team_id: number;
+  user_id: number;
+  user?: User;
 }
 
 export interface Team {
@@ -33,6 +32,15 @@ export interface Team {
   budget: number;
   event_id: number;
   event?: Event;
+  team_users?: TeamUser[];
+}
+
+export interface Event {
+  id: number;
+  name: string;
+  description: string;
+  event_time: string;
+  teams?: Team[];
 }
 
 export interface Receipt {

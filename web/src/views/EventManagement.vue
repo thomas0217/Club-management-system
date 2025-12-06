@@ -13,6 +13,7 @@
             <th>Name</th>
             <th>Description</th>
             <th>Event Time</th>
+            <th>Teams</th>
             <th v-if="canEdit">Actions</th>
           </tr>
         </thead>
@@ -22,6 +23,11 @@
             <td>{{ event.name }}</td>
             <td>{{ event.description }}</td>
             <td>{{ formatDate(event.event_time) }}</td>
+            <td>
+              <span v-for="team in event.teams" :key="team.id" class="team-badge">
+                {{ team.name }}
+              </span>
+            </td>
             <td v-if="canEdit">
               <button @click="openModal(event)" class="btn-edit">Edit</button>
               <button @click="deleteEvent(event.id)" class="btn-delete">Delete</button>
@@ -48,6 +54,22 @@
             <label>Event Time</label>
             <input type="datetime-local" v-model="form.event_time" required />
           </div>
+
+          <!-- Teams Section -->
+          <div class="teams-section">
+            <div class="section-header">
+              <h3>Teams</h3>
+              <button type="button" @click="addTeam" class="btn-add-team">Add Team</button>
+            </div>
+            <div v-for="(team, index) in form.teams" :key="index" class="team-row">
+              <input v-model="team.name" placeholder="Team Name" required class="team-input" />
+              <input type="number" v-model.number="team.budget" placeholder="Budget" class="team-input" />
+              <button type="button" @click="openMemberModal(index)" class="btn-members">
+                Members ({{ team.team_users?.length || 0 }})
+              </button>
+              <button type="button" @click="removeTeam(index)" class="btn-delete-team">X</button>
+            </div>
+          </div>
           
           <div class="modal-actions">
             <button type="button" @click="closeModal" class="btn-cancel">Cancel</button>
@@ -56,24 +78,54 @@
         </form>
       </div>
     </div>
+
+    <!-- Member Selection Modal -->
+    <div v-if="showMemberModal" class="modal-overlay" style="z-index: 1100;">
+      <div class="modal member-modal">
+        <h3>Manage Members - {{ form.teams[currentTeamIndex]?.name }}</h3>
+        <div class="member-list">
+          <div v-for="user in users" :key="user.id" class="member-item">
+            <label>
+              <input type="checkbox" 
+                     :checked="isUserInTeam(user.id)" 
+                     @change="toggleUserInTeam(user.id)" />
+              {{ user.name }} ({{ user.school }})
+            </label>
+          </div>
+        </div>
+        <div class="modal-actions">
+          <button @click="closeMemberModal" class="btn-primary">Done</button>
+        </div>
+      </div>
+    </div>
   </div>
 </template>
 
 <script setup lang="ts">
 import { ref, onMounted, computed } from 'vue';
 import api from '../api/axios';
-import type { Event } from '../types';
+import type { Event, Team, User, TeamUser } from '../types';
 import { useAuthStore } from '../stores/auth';
 
 const events = ref<Event[]>([]);
+const users = ref<User[]>([]);
 const showModal = ref(false);
+const showMemberModal = ref(false);
 const editingId = ref<number | null>(null);
+const currentTeamIndex = ref<number>(0);
 const authStore = useAuthStore();
+
+interface TeamForm extends Omit<Team, 'id' | 'event_id'> {
+  id?: number;
+  event_id?: number;
+  team_users: TeamUser[];
+}
 
 const form = ref({
   name: '',
   description: '',
   event_time: '',
+  teams: [] as TeamForm[],
 });
 
 const isEditing = computed(() => !!editingId.value);
@@ -83,7 +135,7 @@ const canEdit = computed(() => {
 });
 
 onMounted(async () => {
-  await fetchEvents();
+  await Promise.all([fetchEvents(), fetchUsers()]);
 });
 
 async function fetchEvents() {
@@ -95,6 +147,15 @@ async function fetchEvents() {
   }
 }
 
+async function fetchUsers() {
+  try {
+    const res = await api.get('/users');
+    users.value = res.data;
+  } catch (err) {
+    console.error('Failed to fetch users', err);
+  }
+}
+
 function formatDate(dateString: string) {
   if (!dateString) return '';
   return new Date(dateString).toLocaleString();
@@ -103,16 +164,21 @@ function formatDate(dateString: string) {
 function openModal(event?: Event) {
   if (event) {
     editingId.value = event.id;
-    // Format date for datetime-local input (YYYY-MM-DDThh:mm)
     const date = new Date(event.event_time);
-    // Adjust for timezone offset to show local time correctly in input
     const offset = date.getTimezoneOffset() * 60000;
     const localISOTime = (new Date(date.getTime() - offset)).toISOString().slice(0, 16);
     
+    // Deep copy teams to avoid mutating original data
+    const teams = event.teams?.map(t => ({
+      ...t,
+      team_users: t.team_users ? [...t.team_users] : []
+    })) || [];
+
     form.value = {
       name: event.name,
       description: event.description,
       event_time: localISOTime,
+      teams: teams,
     };
   } else {
     editingId.value = null;
@@ -120,6 +186,7 @@ function openModal(event?: Event) {
       name: '',
       description: '',
       event_time: '',
+      teams: [],
     };
   }
   showModal.value = true;
@@ -130,18 +197,142 @@ function closeModal() {
   editingId.value = null;
 }
 
+// Team Management
+function addTeam() {
+  form.value.teams.push({
+    name: '',
+    budget: 0,
+    team_users: []
+  });
+}
+
+function removeTeam(index: number) {
+  form.value.teams.splice(index, 1);
+}
+
+// Member Management
+function openMemberModal(index: number) {
+  currentTeamIndex.value = index;
+  showMemberModal.value = true;
+}
+
+function closeMemberModal() {
+  showMemberModal.value = false;
+}
+
+function isUserInTeam(userId: number) {
+  const team = form.value.teams[currentTeamIndex.value];
+  if (!team) return false;
+  return team.team_users.some(tu => tu.user_id === userId);
+}
+
+function toggleUserInTeam(userId: number) {
+  const team = form.value.teams[currentTeamIndex.value];
+  if (!team) return;
+  const index = team.team_users.findIndex(tu => tu.user_id === userId);
+  
+  if (index === -1) {
+    // Add user
+    team.team_users.push({
+      team_id: team.id || 0, // 0 for new teams
+      user_id: userId
+    });
+  } else {
+    // Remove user
+    team.team_users.splice(index, 1);
+  }
+}
+
 async function saveEvent() {
   try {
-    const payload = {
-      ...form.value,
+    const eventPayload = {
+      name: form.value.name,
+      description: form.value.description,
       event_time: new Date(form.value.event_time).toISOString(),
     };
 
-    if (isEditing.value) {
-      await api.put(`/events/${editingId.value}`, payload);
+    let eventId = editingId.value;
+
+    if (isEditing.value && eventId) {
+      // Update Event
+      await api.put(`/events/${eventId}`, eventPayload);
+      
+      // Handle Teams Sync
+      const originalEvent = events.value.find(e => e.id === eventId);
+      const originalTeams = originalEvent?.teams || [];
+      
+      // 1. Delete removed teams
+      const currentTeamIds = form.value.teams.map(t => t.id).filter(id => id);
+      const teamsToDelete = originalTeams.filter(t => !currentTeamIds.includes(t.id));
+      for (const t of teamsToDelete) {
+        await api.delete(`/teams/${t.id}`);
+      }
+
+      // 2. Update or Create teams
+      for (const team of form.value.teams) {
+        let teamId = team.id;
+        const teamPayload = {
+          name: team.name,
+          budget: team.budget,
+          event_id: eventId,
+        };
+
+        if (teamId) {
+          // Update Team
+          await api.put(`/teams/${teamId}`, teamPayload);
+        } else {
+          // Create Team
+          const res = await api.post('/teams', teamPayload);
+          teamId = res.data.id;
+        }
+
+        // 3. Sync Members for this team
+        // Get original members for this team (if it existed)
+        const originalTeam = originalTeams.find(t => t.id === teamId);
+        const originalUserIds = originalTeam?.team_users?.map(tu => tu.user_id) || [];
+        const currentUserIds = team.team_users.map(tu => tu.user_id);
+
+        // Add new members
+        const usersToAdd = currentUserIds.filter(uid => !originalUserIds.includes(uid));
+        for (const uid of usersToAdd) {
+          try {
+            await api.post('/team-users', { team_id: teamId, user_id: uid });
+          } catch (e) {
+            console.warn(`Failed to add user ${uid} to team ${teamId}`, e);
+          }
+        }
+
+        // Remove deleted members
+        const usersToRemove = originalUserIds.filter(uid => !currentUserIds.includes(uid));
+        for (const uid of usersToRemove) {
+          try {
+            await api.delete(`/team-users/${teamId}/${uid}`);
+          } catch (e) {
+            console.warn(`Failed to remove user ${uid} from team ${teamId}`, e);
+          }
+        }
+      }
+
     } else {
-      await api.post('/events', payload);
+      // Create Event
+      const res = await api.post('/events', eventPayload);
+      eventId = res.data.id;
+
+      for (const team of form.value.teams) {
+        const teamPayload = {
+          name: team.name,
+          budget: team.budget,
+          event_id: eventId,
+        };
+        const teamRes = await api.post('/teams', teamPayload);
+        const teamId = teamRes.data.id;
+
+        for (const tu of team.team_users) {
+          await api.post('/team-users', { team_id: teamId, user_id: tu.user_id });
+        }
+      }
     }
+
     await fetchEvents();
     closeModal();
   } catch (err) {
@@ -241,7 +432,9 @@ th {
   padding: 2rem;
   border-radius: 8px;
   width: 100%;
-  max-width: 500px;
+  max-width: 600px;
+  max-height: 90vh;
+  overflow-y: auto;
   color: #2c3e50;
 }
 
@@ -293,5 +486,104 @@ th {
   padding: 0.5rem 1rem;
   border-radius: 4px;
   cursor: pointer;
+}
+
+/* Teams Section Styles */
+.teams-section {
+  margin-top: 2rem;
+  border-top: 1px solid #eee;
+  padding-top: 1rem;
+}
+
+.section-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 1rem;
+}
+
+.btn-add-team {
+  background-color: #2ecc71;
+  color: white;
+  border: none;
+  padding: 0.25rem 0.5rem;
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+.team-row {
+  display: flex;
+  gap: 0.5rem;
+  margin-bottom: 0.5rem;
+  align-items: center;
+}
+
+.team-input {
+  flex: 1;
+}
+
+.btn-members {
+  background-color: #9b59b6;
+  color: white;
+  border: none;
+  padding: 0.5rem;
+  border-radius: 4px;
+  cursor: pointer;
+  font-size: 0.9rem;
+}
+
+.btn-delete-team {
+  background-color: #e74c3c;
+  color: white;
+  border: none;
+  padding: 0.5rem;
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+.team-badge {
+  display: inline-block;
+  background-color: #34495e;
+  color: white;
+  padding: 0.2rem 0.5rem;
+  border-radius: 12px;
+  font-size: 0.8rem;
+  margin-right: 0.25rem;
+  margin-bottom: 0.25rem;
+}
+
+/* Member Modal Styles */
+.member-modal {
+  max-width: 400px;
+}
+
+.member-list {
+  max-height: 300px;
+  overflow-y: auto;
+  margin: 1rem 0;
+  border: 1px solid #eee;
+  padding: 0.5rem;
+}
+
+.member-item {
+  padding: 0.5rem;
+  border-bottom: 1px solid #f5f5f5;
+}
+
+.member-item:last-child {
+  border-bottom: none;
+}
+
+.member-item label {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  cursor: pointer;
+  margin: 0;
+}
+
+.member-item input[type="checkbox"] {
+  width: auto;
+  margin: 0;
 }
 </style>
