@@ -41,6 +41,40 @@
       </table>
     </div>
 
+    <div class="summary-section">
+      <div class="summary-card">
+        <h3>Amount Summary</h3>
+        <div class="summary-row">
+          <span>Total Paid Amount</span>
+          <span>{{ totalPaidAmount.toFixed(2) }}</span>
+        </div>
+        <div class="summary-row">
+          <span>Total Approved (Unpaid) Amount</span>
+          <span>{{ totalApprovedUnpaidAmount.toFixed(2) }}</span>
+        </div>
+        <div class="summary-row">
+          <span>Total Pending Amount</span>
+          <span>{{ totalPendingAmount.toFixed(2) }}</span>
+        </div>
+      </div>
+
+      <div class="summary-card">
+        <h3>Count Summary</h3>
+        <div class="summary-row">
+          <span>Paid Count</span>
+          <span>{{ paidCount }}</span>
+        </div>
+        <div class="summary-row">
+          <span>Approved (Unpaid) Count</span>
+          <span>{{ approvedUnpaidCount }}</span>
+        </div>
+        <div class="summary-row">
+          <span>Pending Count</span>
+          <span>{{ pendingCount }}</span>
+        </div>
+      </div>
+    </div>
+
     <!-- Modal -->
     <div v-if="showModal" class="modal-overlay">
       <div class="modal">
@@ -127,6 +161,37 @@ const form = ref({
 });
 
 const isEditing = computed(() => !!editingId.value);
+
+// Summaries
+const totalPaidAmount = computed(() =>
+  reimbursements.value
+    .filter(r => r.status === 'Paid')
+    .reduce((sum, r) => sum + (r.amount || 0), 0)
+);
+
+const totalApprovedUnpaidAmount = computed(() =>
+  reimbursements.value
+    .filter(r => r.status === 'Approved')
+    .reduce((sum, r) => sum + (r.amount || 0), 0)
+);
+
+const totalPendingAmount = computed(() =>
+  reimbursements.value
+    .filter(r => r.status === 'Pending')
+    .reduce((sum, r) => sum + (r.amount || 0), 0)
+);
+
+const paidCount = computed(() =>
+  reimbursements.value.filter(r => r.status === 'Paid').length
+);
+
+const approvedUnpaidCount = computed(() =>
+  reimbursements.value.filter(r => r.status === 'Approved').length
+);
+
+const pendingCount = computed(() =>
+  reimbursements.value.filter(r => r.status === 'Pending').length
+);
 
 // Filter teams based on selected event
 const filteredTeams = computed(() => {
@@ -399,5 +464,29 @@ th {
 .status-badge.paid {
   background-color: #3498db;
   color: #fff;
+}
+
+.summary-section {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 1rem;
+  margin-top: 2rem;
+}
+
+.summary-card {
+  background: white;
+  padding: 1.25rem;
+  border-radius: 8px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+}
+
+.summary-card h3 {
+  margin-bottom: 0.75rem;
+}
+
+.summary-row {
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 0.5rem;
 }
 </style>
