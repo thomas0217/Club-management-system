@@ -75,6 +75,10 @@
       </div>
     </div>
 
+    <br></br>
+    <br></br>
+    <div class="graffiti"> 大腸桿竣到此一遊 </div>
+
     <!-- Modal -->
     <div v-if="showModal" class="modal-overlay">
       <div class="modal">
@@ -90,7 +94,13 @@
           </div>
           <div class="form-group">
             <label>Type</label>
-            <input v-model="form.reim_type" required placeholder="e.g. Food, Transport" />
+            <select v-model="form.reim_type" required>
+              <option value="" disabled>Select Type</option>
+              <option value="Food">Food</option>
+              <option value="Transport">Transport</option>
+              <option value="Equipment">Equipment</option>
+              <option value="Other">Other</option>
+            </select>
           </div>
           <div class="form-group">
             <label>Purpose</label>
@@ -203,7 +213,7 @@ onMounted(async () => {
   await Promise.all([
     fetchReimbursements(),
     fetchEvents(),
-    fetchTeams()
+    fetchTeams(),
   ]);
 });
 
@@ -488,5 +498,9 @@ th {
   display: flex;
   justify-content: space-between;
   margin-bottom: 0.5rem;
+}
+
+.graffiti {
+  color:white;
 }
 </style>
