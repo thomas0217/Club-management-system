@@ -10,6 +10,7 @@ import (
 type Config struct {
 	ServerPort    string
 	Database      DatabaseConfig
+	DatabaseURL   string
 	JWTSecret     string
 	AdminAccount  string
 	AdminPassword string
@@ -31,12 +32,13 @@ func Load() *Config {
 	}
 
 	return &Config{
-		ServerPort: getEnv("PORT", "8080"),
+		ServerPort:  getEnv("PORT", "8080"),
+		DatabaseURL: getEnv("DATABASE_URL", ""),
 		Database: DatabaseConfig{
 			Host:     getEnv("DB_HOST", "localhost"),
 			User:     getEnv("DB_USER", "postgres"),
 			Password: getEnv("DB_PASS", "postgres"),
-			Name:     getEnv("DB_NAME", "mcsys"),
+			Name:     getEnv("DB_NAME", "barclub"),
 			Port:     getEnv("DB_PORT", "5432"),
 			SSLMode:  getEnv("DB_SSLMODE", "disable"),
 		},
