@@ -1,5 +1,8 @@
 <template>
-  <div class="event-management">
+  <div class="event-management" v-if="!showEditPanel">
+    <div v-if="successMessage" class="success-banner">
+      {{ successMessage }}
+    </div>
     <div class="header">
       <h1>Event Management</h1>
       <button v-if="canEdit" @click="openModal()" class="btn-primary">Add Event</button>
@@ -24,12 +27,32 @@
             <td>{{ event.description }}</td>
             <td>{{ formatDate(event.event_time) }}</td>
             <td>
-              <span v-for="team in event.teams" :key="team.id" class="team-badge">
-                {{ team.name }}
-              </span>
+              <template v-if="event.teams && event.teams.length">
+                <template v-if="event.teams.length <= 3">
+                  <span
+                    v-for="team in event.teams"
+                    :key="team.id"
+                    class="team-badge"
+                  >
+                    {{ team.name }}
+                  </span>
+                </template>
+                <template v-else>
+                  <span
+                    v-for="team in event.teams.slice(0, 2)"
+                    :key="team.id"
+                    class="team-badge"
+                  >
+                    {{ team.name.length > 8 ? team.name.slice(0, 8) + '…' : team.name }}
+                  </span>
+                  <span class="team-others">
+                    and {{ event.teams.length - 2 }} other teams...
+                  </span>
+                </template>
+              </template>
             </td>
             <td v-if="canEdit">
-              <button @click="openModal(event)" class="btn-edit">Edit</button>
+              <button @click="openEditPanel(event)" class="btn-secondary">Edit Event</button>
               <button @click="deleteEvent(event.id)" class="btn-delete">Delete</button>
             </td>
           </tr>
@@ -55,21 +78,10 @@
             <input type="datetime-local" v-model="form.event_time" required />
           </div>
 
-          <!-- Teams Section -->
-          <div class="teams-section">
-            <div class="section-header">
-              <h3>Teams</h3>
-              <button type="button" @click="addTeam" class="btn-add-team">Add Team</button>
-            </div>
-            <div v-for="(team, index) in form.teams" :key="index" class="team-row">
-              <input v-model="team.name" placeholder="Team Name" required class="team-input" />
-              <input type="number" v-model.number="team.budget" placeholder="Budget" class="team-input" />
-              <button type="button" @click="openMemberModal(index)" class="btn-members">
-                Members ({{ team.team_users?.length || 0 }})
-              </button>
-              <button type="button" @click="removeTeam(index)" class="btn-delete-team">X</button>
-            </div>
-          </div>
+          <!-- Teams Section moved to Edit Event panel -->
+          <p class="hint-text">
+            To manage teams and members, use the "Edit Event" button in the event list.
+          </p>
           
           <div class="modal-actions">
             <button type="button" @click="closeModal" class="btn-cancel">Cancel</button>
@@ -79,22 +91,98 @@
       </div>
     </div>
 
-    <!-- Member Selection Modal -->
-    <div v-if="showMemberModal" class="modal-overlay" style="z-index: 1100;">
-      <div class="modal member-modal">
-        <h3>Manage Members - {{ form.teams[currentTeamIndex]?.name }}</h3>
-        <div class="member-list">
-          <div v-for="user in users" :key="user.id" class="member-item">
-            <label>
-              <input type="checkbox" 
-                     :checked="isUserInTeam(user.id)" 
-                     @change="toggleUserInTeam(user.id)" />
-              {{ user.name }} ({{ user.school }})
-            </label>
-          </div>
+  </div>
+
+  <!-- Edit Event Panel -->
+  <div v-else class="edit-event-panel">
+    <div class="edit-event-header">
+      <div>
+        <h2>Edit Event - {{ form.name }}</h2>
+        <p class="edit-event-subtitle">Manage teams, members, and budgets for this event.</p>
+      </div>
+      <div class="edit-event-actions">
+        <button class="btn-cancel" @click="closeEditPanel">Back</button>
+        <button class="btn-save" @click="saveEvent">Save Changes</button>
+      </div>
+    </div>
+
+    <div class="edit-event-body">
+      <div class="event-info-card">
+        <div class="form-group">
+          <label>Name</label>
+          <input v-model="form.name" />
         </div>
-        <div class="modal-actions">
-          <button @click="closeMemberModal" class="btn-primary">Done</button>
+        <div class="form-group">
+          <label>Description</label>
+          <textarea v-model="form.description" rows="3"></textarea>
+        </div>
+        <div class="form-group">
+          <label>Event Time</label>
+          <input type="datetime-local" v-model="form.event_time" />
+        </div>
+      </div>
+
+      <div class="teams-grid">
+        <div class="teams-grid-header">
+          <h3>Teams</h3>
+          <button class="btn-add-team" @click="addTeam">Add Team</button>
+        </div>
+
+        <div class="teams-grid-list">
+          <div
+            v-for="(team, index) in form.teams"
+            :key="team.id || index"
+            class="team-card"
+          >
+            <div class="team-card-header">
+              <input
+                v-model="team.name"
+                placeholder="Team Name"
+                class="team-name-input"
+              />
+              <button class="btn-delete-team" @click="removeTeam(index)">X</button>
+            </div>
+
+            <div class="team-card-summary">
+              <div class="summary-item">
+                <span class="summary-label">Members</span>
+                <span class="summary-value">{{ team.team_users?.length || 0 }}</span>
+              </div>
+              <div class="summary-item">
+                <span class="summary-label">Budget</span>
+                <input
+                  type="number"
+                  v-model.number="team.budget"
+                  class="budget-input"
+                  min="0"
+                />
+              </div>
+            </div>
+
+            <button class="btn-members" @click="toggleTeamDetails(index)">
+              {{ expandedTeamIndex === index ? 'Hide Details' : 'Show Details' }}
+            </button>
+
+            <div v-if="expandedTeamIndex === index" class="team-card-details">
+              <h4>Members</h4>
+              <div class="member-list">
+                <div
+                  v-for="user in users"
+                  :key="user.id"
+                  class="member-item"
+                >
+                  <label>
+                    <input
+                      type="checkbox"
+                      :checked="isUserInSpecificTeam(index, user.id)"
+                      @change="toggleUserInSpecificTeam(index, user.id)"
+                    />
+                    {{ user.name }} ({{ user.school }})
+                  </label>
+                </div>
+              </div>
+            </div>
+          </div>
         </div>
       </div>
     </div>
@@ -109,10 +197,13 @@ import { useAuthStore } from '../stores/auth';
 
 const events = ref<Event[]>([]);
 const users = ref<User[]>([]);
+const successMessage = ref('');
 const showModal = ref(false);
+const showEditPanel = ref(false);
 const showMemberModal = ref(false);
 const editingId = ref<number | null>(null);
 const currentTeamIndex = ref<number>(0);
+const expandedTeamIndex = ref<number | null>(null);
 const authStore = useAuthStore();
 
 interface TeamForm extends Omit<Team, 'id' | 'event_id'> {
@@ -243,6 +334,43 @@ function toggleUserInTeam(userId: number) {
   }
 }
 
+// Edit Event panel helpers
+function openEditPanel(event: Event) {
+  openModal(event);
+  showModal.value = false;
+  showEditPanel.value = true;
+}
+
+function closeEditPanel() {
+  showEditPanel.value = false;
+  expandedTeamIndex.value = null;
+}
+
+function toggleTeamDetails(index: number) {
+  expandedTeamIndex.value = expandedTeamIndex.value === index ? null : index;
+}
+
+function isUserInSpecificTeam(teamIndex: number, userId: number) {
+  const team = form.value.teams[teamIndex];
+  if (!team) return false;
+  return team.team_users.some(tu => tu.user_id === userId);
+}
+
+function toggleUserInSpecificTeam(teamIndex: number, userId: number) {
+  const team = form.value.teams[teamIndex];
+  if (!team) return;
+  const index = team.team_users.findIndex(tu => tu.user_id === userId);
+
+  if (index === -1) {
+    team.team_users.push({
+      team_id: team.id || 0,
+      user_id: userId,
+    });
+  } else {
+    team.team_users.splice(index, 1);
+  }
+}
+
 async function saveEvent() {
   try {
     const eventPayload = {
@@ -334,7 +462,21 @@ async function saveEvent() {
     }
 
     await fetchEvents();
-    closeModal();
+
+    if (showEditPanel.value) {
+      showEditPanel.value = false;
+      expandedTeamIndex.value = null;
+      successMessage.value = 'Changes saved successfully.';
+      setTimeout(() => {
+        successMessage.value = '';
+      }, 3000);
+    } else {
+      closeModal();
+      successMessage.value = 'Event saved successfully.';
+      setTimeout(() => {
+        successMessage.value = '';
+      }, 3000);
+    }
   } catch (err) {
     console.error('Failed to save event', err);
     alert('Failed to save event');
@@ -358,6 +500,15 @@ async function deleteEvent(id: number) {
 .event-management {
   padding: 2rem;
   color: #2c3e50;
+}
+
+.success-banner {
+  margin-bottom: 1rem;
+  padding: 0.75rem 1rem;
+  border-radius: 4px;
+  background-color: #e8f8f2;
+  color: #1e7f56;
+  border: 1px solid #1e7f56;
 }
 
 .header {
@@ -393,6 +544,16 @@ th {
   border: none;
   border-radius: 4px;
   cursor: pointer;
+}
+
+.btn-secondary {
+  background-color: #8e44ad;
+  color: white;
+  padding: 0.25rem 0.5rem;
+  border: none;
+  border-radius: 4px;
+  cursor: pointer;
+  margin-right: 0.5rem;
 }
 
 .btn-edit {
@@ -486,6 +647,12 @@ th {
   padding: 0.5rem 1rem;
   border-radius: 4px;
   cursor: pointer;
+}
+
+.hint-text {
+  margin-top: 1rem;
+  font-size: 0.9rem;
+  color: #7f8c8d;
 }
 
 /* Teams Section Styles */
@@ -585,5 +752,120 @@ th {
 .member-item input[type="checkbox"] {
   width: auto;
   margin: 0;
+}
+
+/* Edit Event Panel */
+.edit-event-panel {
+  padding: 2rem;
+  color: #2c3e50;
+}
+
+.edit-event-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 1.5rem;
+}
+
+.edit-event-subtitle {
+  margin-top: 0.25rem;
+  color: #7f8c8d;
+}
+
+.edit-event-actions {
+  display: flex;
+  gap: 0.75rem;
+}
+
+.edit-event-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 2fr);
+  gap: 1.5rem;
+}
+
+.event-info-card {
+  background: white;
+  padding: 1.5rem;
+  border-radius: 8px;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.08);
+}
+
+.teams-grid {
+  background: white;
+  padding: 1.5rem;
+  border-radius: 8px;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.08);
+}
+
+.teams-grid-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 1rem;
+}
+
+.teams-grid-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 1rem;
+}
+
+.team-card {
+  border: 1px solid #ecf0f1;
+  border-radius: 8px;
+  padding: 0.75rem;
+  background: #fdfdfd;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.team-card-header {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.team-name-input {
+  flex: 1;
+  padding: 0.35rem 0.5rem;
+  border-radius: 4px;
+  border: 1px solid #2c3e50;
+}
+
+.team-card-summary {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.summary-item {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  font-size: 0.85rem;
+}
+
+.summary-label {
+  color: #7f8c8d;
+}
+
+.summary-value {
+  font-weight: 600;
+}
+
+.budget-input {
+  width: 100%;
+  padding: 0.35rem 0.5rem;
+  border-radius: 4px;
+  border: 1px solid #2c3e50;
+}
+
+.team-card-details {
+  margin-top: 0.5rem;
+}
+
+.team-card-details h4 {
+  margin-bottom: 0.5rem;
 }
 </style>
