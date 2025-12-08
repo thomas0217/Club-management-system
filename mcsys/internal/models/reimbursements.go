@@ -15,10 +15,10 @@ type Reimbursement struct {
 	ReimType string `json:"reim_type"`
 	Purpose  string `json:"purpose"`
 
-	TeamID int  `json:"team_id"`
+	TeamID *int `json:"team_id"`
 	Team   Team `gorm:"foreignKey:TeamID" json:"team"`
 
-	EventID int   `json:"event_id"`
+	EventID *int  `json:"event_id"`
 	Event   Event `gorm:"foreignKey:EventID" json:"event"`
 
 	Receipts []Receipt `json:"receipts" gorm:"foreignKey:ReimID"`

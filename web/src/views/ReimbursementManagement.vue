@@ -2,7 +2,10 @@
   <div class="reimbursement-management">
     <div class="header">
       <h1>Reimbursement Management</h1>
-      <button @click="openModal()" class="btn-primary">Add Reimbursement</button>
+      <div class="header-actions">
+        <button @click="openModal()" class="btn-primary">Add Reimbursement</button>
+        <router-link to="/reimbursements/approvals" class="btn-secondary">Pending Approvals</router-link>
+      </div>
     </div>
 
     <div class="table-container">
@@ -108,8 +111,8 @@
           
           <div class="form-group">
             <label>Event</label>
-            <select v-model="form.event_id" required @change="filterTeams">
-              <option :value="0" disabled>Select Event</option>
+            <select v-model="form.event_id" @change="filterTeams">
+              <option :value="0">No Event</option>
               <option v-for="event in events" :key="event.id" :value="event.id">
                 {{ event.name }}
               </option>
@@ -118,8 +121,8 @@
 
           <div class="form-group">
             <label>Team</label>
-            <select v-model="form.team_id" required>
-              <option :value="0" disabled>Select Team</option>
+            <select v-model="form.team_id">
+              <option :value="0">No Team</option>
               <option v-for="team in filteredTeams" :key="team.id" :value="team.id">
                 {{ team.name }}
               </option>
@@ -263,8 +266,8 @@ function openModal(reim?: Reimbursement) {
       reim_type: reim.reim_type,
       purpose: reim.purpose,
       status: reim.status,
-      event_id: reim.event_id,
-      team_id: reim.team_id,
+      event_id: reim.event_id || 0,
+      team_id: reim.team_id || 0,
     };
   } else {
     editingId.value = null;
@@ -298,6 +301,8 @@ async function saveReimbursement() {
   try {
     const payload = {
       ...form.value,
+      event_id: form.value.event_id || null,
+      team_id: form.value.team_id || null,
       adder_id: authStore.user?.id, // Always set adder_id to current user
     };
 
@@ -330,7 +335,16 @@ async function deleteReimbursement(id: number) {
 <style scoped>
 .reimbursement-management {
   padding: 2rem;
-  color: #2c3e50;
+  color: #000000;
+  font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+}
+
+th, td {
+  padding: 1rem;
+  text-align: left;
+  border-bottom: 1px solid #eee;
+  color: #000000; 
+  font-size: 0.95rem;
 }
 
 .header {
@@ -338,6 +352,12 @@ async function deleteReimbursement(id: number) {
   justify-content: space-between;
   align-items: center;
   margin-bottom: 2rem;
+}
+
+.header-actions {
+  display: flex;
+  gap: 0.75rem;
+  align-items: center;
 }
 
 table {
@@ -366,6 +386,14 @@ th {
   border: none;
   border-radius: 4px;
   cursor: pointer;
+}
+
+.btn-secondary {
+  background-color: #6c757d;
+  color: white;
+  padding: 0.5rem 1rem;
+  border-radius: 4px;
+  text-decoration: none;
 }
 
 .btn-edit {
@@ -513,4 +541,5 @@ th {
 .graffiti {
   color:white;
 }
+
 </style>

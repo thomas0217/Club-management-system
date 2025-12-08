@@ -52,7 +52,7 @@
               </template>
             </td>
             <td v-if="canEdit">
-              <button @click="openEditPanel(event)" class="btn-secondary">Edit Event</button>
+              <button @click="openEditPanel(event)" class="btn-secondary">Edit</button>
               <button @click="deleteEvent(event.id)" class="btn-delete">Delete</button>
             </td>
           </tr>
@@ -499,7 +499,8 @@ async function deleteEvent(id: number) {
 <style scoped>
 .event-management {
   padding: 2rem;
-  color: #2c3e50;
+  color: #000000;
+  font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
 }
 
 .success-banner {
@@ -518,25 +519,30 @@ async function deleteEvent(id: number) {
   margin-bottom: 2rem;
 }
 
+.table-container {
+  overflow-x: auto;
+}
+
 table {
   width: 100%;
   border-collapse: collapse;
   background: white;
-  box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
 }
 
-th, td {
+th,
+td {
   padding: 1rem;
   text-align: left;
   border-bottom: 1px solid #eee;
   color: #2c3e50;
+  font-size: 0.95rem;
 }
 
 th {
   background-color: #f8f9fa;
   font-weight: 600;
 }
-
 .btn-primary {
   background-color: #42b983;
   color: white;
@@ -549,7 +555,7 @@ th {
 .btn-secondary {
   background-color: #8e44ad;
   color: white;
-  padding: 0.25rem 0.5rem;
+  padding: 0.25rem 1.1rem;
   border: none;
   border-radius: 4px;
   cursor: pointer;

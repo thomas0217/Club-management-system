@@ -125,8 +125,10 @@ func SetupRouter(db *gorm.DB, cfg *config.Config) *gin.Engine {
 		// Reimbursements
 		api.POST("/reimbursements", middlewares.RBACMiddleware(db, "reimbursements", "create"), reimbursementCtrl.Create)
 		api.GET("/reimbursements", middlewares.RBACMiddleware(db, "reimbursements", "read"), reimbursementCtrl.GetAll)
+		api.GET("/reimbursements/pending", middlewares.RBACMiddleware(db, "reimbursements", "read"), reimbursementCtrl.GetPending)
 		api.GET("/reimbursements/:id", middlewares.RBACMiddleware(db, "reimbursements", "read"), reimbursementCtrl.GetByID)
 		api.PUT("/reimbursements/:id", middlewares.RBACMiddleware(db, "reimbursements", "update"), reimbursementCtrl.Update)
+		api.POST("/reimbursements/:id/approve", middlewares.RBACMiddleware(db, "reimbursements", "update"), reimbursementCtrl.Approve)
 		api.DELETE("/reimbursements/:id", middlewares.RBACMiddleware(db, "reimbursements", "delete"), reimbursementCtrl.Delete)
 
 		// Receipts

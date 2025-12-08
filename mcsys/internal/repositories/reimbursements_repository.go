@@ -24,6 +24,12 @@ func (r *ReimbursementRepository) GetAll() ([]models.Reimbursement, error) {
 	return reimbursements, err
 }
 
+func (r *ReimbursementRepository) GetPending() ([]models.Reimbursement, error) {
+	var reimbursements []models.Reimbursement
+	err := r.db.Preload("Adder").Preload("Team").Preload("Event").Where("status = ?", "Pending").Find(&reimbursements).Error
+	return reimbursements, err
+}
+
 func (r *ReimbursementRepository) GetByID(id int) (*models.Reimbursement, error) {
 	var reimbursement models.Reimbursement
 	err := r.db.Preload("Adder").Preload("Team").Preload("Event").Preload("Receipts").First(&reimbursement, id).Error

@@ -39,6 +39,10 @@ func (s *ReimbursementService) GetAll() ([]models.Reimbursement, error) {
 	return s.repo.GetAll()
 }
 
+func (s *ReimbursementService) GetPending() ([]models.Reimbursement, error) {
+	return s.repo.GetPending()
+}
+
 func (s *ReimbursementService) GetByID(id int) (*models.Reimbursement, error) {
 	return s.repo.GetByID(id)
 }

@@ -185,7 +185,8 @@ async function saveUser() {
 <style scoped>
 .user-management {
   padding: 2rem;
-  color: #2c3e50;
+  color: #000000;
+  font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
 }
 
 .header {
@@ -202,15 +203,12 @@ table {
   box-shadow: 0 1px 3px rgba(0,0,0,0.1);
 }
 
-h1 {
-    color: black;
-}
-
 th, td {
   padding: 1rem;
   text-align: left;
-  color: #2c3e50;
   border-bottom: 1px solid #eee;
+  color: #2c3e50;
+  font-size: 0.95rem;
 }
 
 th {

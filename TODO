@@ -4,10 +4,11 @@ ALL:
 
 Reimbursement Management:
 1. archive系統 (optional): 把確定不會再更改的紀錄歸檔，並開發archive頁面可以檢視 e.g. 2025上學期
-2.
+2. Edit可以控制的項目要做權限控管 e.g. Admin才可以
 
 Event Management:
 1. Edit Event介面中 Description 欄位要可以自由收縮，打太多字的時候要可以自己拉長
 2. Edit Event介面中 每個Team可以顯示目前所有這組的報帳紀錄
 3. 續2. 分別顯示目前approved, paid和pending的總金額，如果pending + approved + paid > budget 會顯示警告
 4. 續3. 每條報帳旁邊有按鈕可以改變他的狀態，如果approved這條之後 approved + paid > budget 會顯示警告並禁止剛才的操作
+5. Edit Event介面的樣板待美化

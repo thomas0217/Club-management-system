@@ -42,6 +42,16 @@ func (ctrl *ReimbursementController) GetAll(c *gin.Context) {
 	c.JSON(http.StatusOK, reimbursements)
 }
 
+func (ctrl *ReimbursementController) GetPending(c *gin.Context) {
+	reimbursements, err := ctrl.service.GetPending()
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		return
+	}
+
+	c.JSON(http.StatusOK, reimbursements)
+}
+
 func (ctrl *ReimbursementController) GetByID(c *gin.Context) {
 	id, err := strconv.Atoi(c.Param("id"))
 	if err != nil {
@@ -73,6 +83,39 @@ func (ctrl *ReimbursementController) Update(c *gin.Context) {
 	reimbursement.ID = id
 
 	if err := ctrl.service.Update(&reimbursement); err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		return
+	}
+
+	c.JSON(http.StatusOK, reimbursement)
+}
+
+type ApproveReimbursementRequest struct {
+	Force bool `json:"force"`
+}
+
+func (ctrl *ReimbursementController) Approve(c *gin.Context) {
+	id, err := strconv.Atoi(c.Param("id"))
+	if err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid ID"})
+		return
+	}
+
+	var req ApproveReimbursementRequest
+	if err := c.ShouldBindJSON(&req); err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+		return
+	}
+
+	reimbursement, err := ctrl.service.GetByID(id)
+	if err != nil {
+		c.JSON(http.StatusNotFound, gin.H{"error": "Reimbursement not found"})
+		return
+	}
+
+	// TODO: insert budget check logic here and return warning info
+	reimbursement.Status = "Approved"
+	if err := ctrl.service.Update(reimbursement); err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
 		return
 	}
