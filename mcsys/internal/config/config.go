@@ -13,6 +13,7 @@ type Config struct {
 	JWTSecret     string
 	AdminAccount  string
 	AdminPassword string
+	ReimTypes     []string
 }
 
 type DatabaseConfig struct {
@@ -42,6 +43,7 @@ func Load() *Config {
 		JWTSecret:     getEnv("JWT_SECRET", "your_jwt_secret_key"),
 		AdminAccount:  getEnv("ADMIN_ACCOUNT", "admin"),
 		AdminPassword: getEnv("ADMIN_PASSWORD", "admin123"),
+		ReimTypes:     []string{"Alcohol", "Ice", "Food", "Transport", "Equipment", "Other"},
 	}
 }
 

@@ -96,10 +96,9 @@
             <label>Type</label>
             <select v-model="form.reim_type" required>
               <option value="" disabled>Select Type</option>
-              <option value="Food">Food</option>
-              <option value="Transport">Transport</option>
-              <option value="Equipment">Equipment</option>
-              <option value="Other">Other</option>
+              <option v-for="t in typeOptions" :key="t" :value="t">
+                {{ t }}
+              </option>
             </select>
           </div>
           <div class="form-group">
@@ -156,6 +155,7 @@ import { useAuthStore } from '../stores/auth';
 const reimbursements = ref<Reimbursement[]>([]);
 const events = ref<Event[]>([]);
 const teams = ref<Team[]>([]);
+const typeOptions = ref<string[]>([]);
 const showModal = ref(false);
 const editingId = ref<number | null>(null);
 const authStore = useAuthStore();
@@ -214,6 +214,7 @@ onMounted(async () => {
     fetchReimbursements(),
     fetchEvents(),
     fetchTeams(),
+    fetchTypeOptions(),
   ]);
 });
 
@@ -241,6 +242,15 @@ async function fetchTeams() {
     teams.value = res.data;
   } catch (err) {
     console.error('Failed to fetch teams', err);
+  }
+}
+
+async function fetchTypeOptions() {
+  try {
+    const res = await api.get('/reimbursement-types-config');
+    typeOptions.value = res.data.types || [];
+  } catch (err) {
+    console.error('Failed to fetch reimbursement types config', err);
   }
 }
 

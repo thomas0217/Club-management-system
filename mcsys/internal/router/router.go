@@ -38,7 +38,7 @@ func SetupRouter(db *gorm.DB, cfg *config.Config) *gin.Engine {
 	teamUserService := services.NewTeamUserService(teamUserRepo)
 	eventService := services.NewEventService(eventRepo)
 	transactionService := services.NewTransactionService(transactionRepo)
-	reimbursementService := services.NewReimbursementService(reimbursementRepo)
+	reimbursementService := services.NewReimbursementService(reimbursementRepo, cfg)
 	receiptService := services.NewReceiptService(receiptRepo)
 
 	// Controllers
@@ -59,6 +59,9 @@ func SetupRouter(db *gorm.DB, cfg *config.Config) *gin.Engine {
 
 	// Public Routes
 	r.POST("/api/v1/login", userCtrl.Login)
+	r.GET("/api/v1/reimbursement-types-config", func(c *gin.Context) {
+		c.JSON(200, gin.H{"types": cfg.ReimTypes})
+	})
 
 	api := r.Group("/api/v1")
 	api.Use(middlewares.AuthMiddleware(cfg.JWTSecret))
