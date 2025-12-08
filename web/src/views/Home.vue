@@ -2,8 +2,8 @@
   <div class="home">
     <h1>Welcome to MCSYS</h1>
     <div class="welcome-card">
-      <p>Hello, <strong>{{ authStore.user?.name }}</strong>!</p>
-      <p>Role: <span class="role-badge">{{ authStore.user?.role?.name }}</span></p>
+      <p class="info">Hello, <strong>{{ authStore.user?.name }}</strong>!</p>
+      <p class="info">Role: <span class="role-badge">{{ authStore.user?.role?.name }}</span></p>
     </div>
   </div>
 </template>
@@ -30,6 +30,10 @@ h1 {
   padding: 2rem;
   border-radius: 8px;
   box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+}
+
+.info {
+  color: black;
 }
 
 .role-badge {
