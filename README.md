@@ -1,6 +1,6 @@
-## Mixology Backend
+## Club Management System
 
-This repository contains the backend (Go + Gin + GORM) and a Vue 3 + TypeScript frontend for a simple event and reimbursement management system. It supports:
+This repository contains the backend (Go + Gin + GORM) and a Vue 3 + TypeScript frontend for a club management system. It supports:
 
 - User management with roles (Admin, Superuser, Member)
 - Role-based access control (RBAC)
@@ -15,7 +15,7 @@ The project is structured as a Go module under `mcsys` with a separate `web` fro
 ## Project Structure
 
 ```text
-mixology_backend/
+club-management-system/
 ├── mcsys/
 │   ├── cmd/server/main.go      # API server entrypoint
 │   ├── go.mod
@@ -39,24 +39,26 @@ mixology_backend/
         │   ├── types/index.ts      # Shared TypeScript types
         │   └── views/              # Pages (Login, Users, Events, Reimbursements)
         └── package.json
-```
+    ```
 
----
+    ---
 
-## Backend Overview (Go / Gin / GORM)
+    ## Backend Overview (Go / Gin / GORM)
 
-### Models
+    ### Models
 
-Located in `mcsys/internal/models/`:
+    Located in `mcsys/internal/models/`:
 
-- `users.go` – user accounts, linked to a `Role`.
-- `roles.go`, `permissions.go`, `permission_roles.go` – RBAC model.
-- `events.go` – events with `EventTime`, related `Teams`, `Transactions`, `Reimbursements`.
-- `teams.go` – teams belonging to a single event.
-- `team_users.go` – many‑to‑many relation between users and teams.
-- `transactions.go` – transactions tied to an event.
-- `reimbursements.go` – reimbursement requests with amount, status, type, purpose.
-- `receipts.go` – uploaded receipts linked to reimbursements.
+    - `users.go` – user accounts, linked to a `Role`.
+    - `roles.go`, `permissions.go`, `permission_roles.go` – RBAC model.
+    - `events.go` – events with time, related `Teams`, `Transactions`, and `Reimbursements`.
+    - `teams.go` – teams belonging to a single event.
+    - `team_users.go` – many‑to‑many relation between users and teams.
+    - `transactions.go` – transactions tied to an event.
+    - `reimbursements.go` – reimbursement requests with amount, status, type, purpose.
+    - `receipts.go` – uploaded receipts linked to reimbursements.
+
+    ### Layers
 
 ### Layers
 
@@ -156,7 +158,7 @@ From the repo root:
 
 ```bash
 cd mcsys
-go run ./cmd/server/main.go
+go run ./cmd/server
 ```
 
 The server will start (by default) on `http://localhost:8080` with the API under `/api/v1`.
