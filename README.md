@@ -41,24 +41,22 @@ club-management-system/
         └── package.json
 ```
 
-    ---
+---
 
-    ## Backend Overview (Go / Gin / GORM)
+## Backend Overview (Go / Gin / GORM)
 
-    ### Models
+### Models
 
-    Located in `mcsys/internal/models/`:
+Located in `mcsys/internal/models/`:
 
-    - `users.go` – user accounts, linked to a `Role`.
-    - `roles.go`, `permissions.go`, `permission_roles.go` – RBAC model.
-    - `events.go` – events with time, related `Teams`, `Transactions`, and `Reimbursements`.
-    - `teams.go` – teams belonging to a single event.
-    - `team_users.go` – many‑to‑many relation between users and teams.
-    - `transactions.go` – transactions tied to an event.
-    - `reimbursements.go` – reimbursement requests with amount, status, type, purpose.
-    - `receipts.go` – uploaded receipts linked to reimbursements.
-
-    ### Layers
+- `users.go` – user accounts, linked to a `Role`.
+- `roles.go`, `permissions.go`, `permission_roles.go` – RBAC model.
+- `events.go` – events with time, related `Teams`, `Transactions`, and `Reimbursements`.
+- `teams.go` – teams belonging to a single event.
+- `team_users.go` – many‑to‑many relation between users and teams.
+- `transactions.go` – transactions tied to an event.
+- `reimbursements.go` – reimbursement requests with amount, status, type, purpose.
+- `receipts.go` – uploaded receipts linked to reimbursements.
 
 ### Layers
 
