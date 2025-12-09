@@ -39,7 +39,7 @@ club-management-system/
         │   ├── types/index.ts      # Shared TypeScript types
         │   └── views/              # Pages (Login, Users, Events, Reimbursements)
         └── package.json
-    ```
+```
 
     ---
 
