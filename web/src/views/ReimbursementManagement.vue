@@ -1,156 +1,266 @@
 <template>
-  <div class="reimbursement-management">
-    <div class="header">
-      <h1>Reimbursement Management</h1>
-      <div class="header-actions">
-        <button @click="openModal()" class="btn-primary">Add Reimbursement</button>
-        <router-link to="/reimbursements/approvals" class="btn-secondary">Pending Approvals</router-link>
+  <div class="h-full flex flex-col overflow-hidden">
+    <!-- Header -->
+    <header class="bg-white border-b border-gray-200 px-8 py-5 flex items-center justify-between shadow-sm z-10 shrink-0">
+      <div>
+        <h2 class="text-2xl font-bold text-slate-800">報帳管理</h2>
+        <p class="text-slate-500 text-sm mt-1">審核活動支出申請，追蹤預算執行狀況。</p>
       </div>
-    </div>
+      <div class="flex items-center gap-4">
+        <button class="relative p-2 text-slate-400 hover:text-slate-600 transition-colors">
+          <i data-lucide="bell" class="w-5 h-5"></i>
+          <span class="absolute top-1.5 right-1.5 w-2 h-2 bg-red-500 rounded-full border border-white"></span>
+        </button>
+        <router-link to="/reimbursements/approvals" class="flex items-center gap-2 px-4 py-2 bg-white border border-gray-300 text-slate-600 rounded-lg font-medium hover:bg-gray-50 transition-colors">
+          <i data-lucide="clipboard-check" class="w-4 h-4"></i>
+          待審核
+        </router-link>
+        <button @click="openModal()" class="flex items-center gap-2 px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg font-medium transition-colors shadow-sm">
+          <i data-lucide="plus-circle" class="w-4 h-4"></i>
+          申請報帳
+        </button>
+      </div>
+    </header>
 
-    <div class="table-container">
-      <table>
-        <thead>
-          <tr>
-            <th>ID</th>
-            <th>Content</th>
-            <th>Amount</th>
-            <th>Type</th>
-            <th>Status</th>
-            <th>Adder</th>
-            <th>Team</th>
-            <th>Event</th>
-            <th>Actions</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr v-for="r in reimbursements" :key="r.id">
-            <td>{{ r.id }}</td>
-            <td>{{ r.content }}</td>
-            <td>{{ r.amount }}</td>
-            <td>{{ r.reim_type }}</td>
-            <td>
-              <span :class="['status-badge', r.status.toLowerCase()]">{{ r.status }}</span>
-            </td>
-            <td>{{ r.adder?.name }}</td>
-            <td>{{ r.team?.name }}</td>
-            <td>{{ r.event?.name }}</td>
-            <td>
-              <button @click="openModal(r)" class="btn-edit">Edit</button>
-              <button @click="deleteReimbursement(r.id)" class="btn-delete">Delete</button>
-            </td>
-          </tr>
-        </tbody>
-      </table>
-    </div>
-
-    <div class="summary-section">
-      <div class="summary-card">
-        <h3>Amount Summary</h3>
-        <div class="summary-row">
-          <span>Total Paid Amount</span>
-          <span>{{ totalPaidAmount.toFixed(2) }}</span>
+    <!-- Content Area -->
+    <div class="flex-1 overflow-auto p-8 bg-slate-50">
+      <!-- Stats Cards -->
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
+        <div class="bg-white p-5 rounded-xl border border-gray-200 shadow-sm flex items-center gap-4">
+          <div class="w-12 h-12 rounded-full bg-amber-100 text-amber-600 flex items-center justify-center">
+            <i data-lucide="clock" class="w-6 h-6"></i>
+          </div>
+          <div>
+            <p class="text-sm font-medium text-slate-500">待審核申請</p>
+            <h3 class="text-2xl font-bold text-slate-800">{{ pendingCount }} <span class="text-sm font-normal text-slate-400">筆</span></h3>
+          </div>
         </div>
-        <div class="summary-row">
-          <span>Total Approved (Unpaid) Amount</span>
-          <span>{{ totalApprovedUnpaidAmount.toFixed(2) }}</span>
+        <div class="bg-white p-5 rounded-xl border border-gray-200 shadow-sm flex items-center gap-4">
+          <div class="w-12 h-12 rounded-full bg-blue-100 text-blue-600 flex items-center justify-center">
+            <i data-lucide="dollar-sign" class="w-6 h-6"></i>
+          </div>
+          <div>
+            <p class="text-sm font-medium text-slate-500">待審核總金額</p>
+            <h3 class="text-2xl font-bold text-slate-800">${{ totalPendingAmount.toLocaleString() }}</h3>
+          </div>
         </div>
-        <div class="summary-row">
-          <span>Total Pending Amount</span>
-          <span>{{ totalPendingAmount.toFixed(2) }}</span>
+        <div class="bg-white p-5 rounded-xl border border-gray-200 shadow-sm flex items-center gap-4">
+          <div class="w-12 h-12 rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center">
+            <i data-lucide="check-circle-2" class="w-6 h-6"></i>
+          </div>
+          <div>
+            <p class="text-sm font-medium text-slate-500">已核准（未付款）</p>
+            <h3 class="text-2xl font-bold text-slate-800">${{ totalApprovedUnpaidAmount.toLocaleString() }}</h3>
+          </div>
         </div>
       </div>
 
-      <div class="summary-card">
-        <h3>Count Summary</h3>
-        <div class="summary-row">
-          <span>Paid Count</span>
-          <span>{{ paidCount }}</span>
+      <!-- Filters -->
+      <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-6">
+        <div class="flex flex-wrap gap-2">
+          <div class="relative group">
+            <i data-lucide="search" class="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 w-4 h-4 group-focus-within:text-blue-500 transition-colors"></i>
+            <input 
+              v-model="searchQuery" 
+              type="text" 
+              placeholder="搜尋申請項目、申請人..." 
+              class="pl-9 pr-4 py-2 bg-white border border-gray-200 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none w-64 shadow-sm transition-all"
+            >
+          </div>
+          <select v-model="statusFilter" class="px-4 py-2 bg-white border border-gray-200 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none text-slate-600 shadow-sm cursor-pointer hover:bg-gray-50">
+            <option value="">所有狀態</option>
+            <option value="Pending">待審核 (Pending)</option>
+            <option value="Approved">已核准 (Approved)</option>
+            <option value="Rejected">已退回 (Rejected)</option>
+            <option value="Paid">已付款 (Paid)</option>
+          </select>
+          <select v-model="typeFilter" class="px-4 py-2 bg-white border border-gray-200 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none text-slate-600 shadow-sm cursor-pointer hover:bg-gray-50">
+            <option value="">所有類別</option>
+            <option v-for="t in typeOptions" :key="t" :value="t">{{ t }}</option>
+          </select>
         </div>
-        <div class="summary-row">
-          <span>Approved (Unpaid) Count</span>
-          <span>{{ approvedUnpaidCount }}</span>
+      </div>
+
+      <!-- Table -->
+      <div class="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
+        <table class="w-full text-left border-collapse">
+          <thead>
+            <tr class="bg-gray-50 border-b border-gray-200 text-xs font-semibold text-slate-500 uppercase tracking-wider">
+              <th class="px-6 py-4">ID</th>
+              <th class="px-6 py-4">申請人 / 組別</th>
+              <th class="px-6 py-4">項目說明</th>
+              <th class="px-6 py-4">金額</th>
+              <th class="px-6 py-4">狀態</th>
+              <th class="px-6 py-4 text-right">操作</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-gray-100">
+            <tr v-for="r in filteredItems" :key="r.id" class="hover:bg-blue-50/30 transition-colors group cursor-pointer">
+              <td class="px-6 py-4 font-mono text-sm text-slate-500">#{{ r.id }}</td>
+              <td class="px-6 py-4">
+                <div class="flex items-center gap-3">
+                  <div class="w-9 h-9 rounded-full bg-slate-800 text-white flex items-center justify-center font-bold text-sm">
+                    {{ r.adder?.name?.charAt(0).toUpperCase() || '?' }}
+                  </div>
+                  <div>
+                    <div class="font-bold text-sm text-slate-800">{{ r.adder?.name || '-' }}</div>
+                    <div class="text-xs text-slate-500">{{ r.team?.name || r.event?.name || '-' }}</div>
+                  </div>
+                </div>
+              </td>
+              <td class="px-6 py-4">
+                <div class="font-medium text-slate-800">{{ r.content }}</div>
+                <div class="text-xs text-slate-500 bg-gray-100 inline-block px-1.5 py-0.5 rounded mt-1">{{ r.reim_type }}</div>
+              </td>
+              <td class="px-6 py-4 font-bold text-slate-700">
+                ${{ r.amount?.toLocaleString() }}
+              </td>
+              <td class="px-6 py-4">
+                <span :class="statusBadgeClass(r.status)" class="px-2.5 py-1 rounded-full text-xs font-medium border flex items-center gap-1.5 w-fit">
+                  <div :class="statusDotClass(r.status)" class="w-1.5 h-1.5 rounded-full"></div>
+                  {{ statusText(r.status) }}
+                </span>
+              </td>
+              <td class="px-6 py-4 text-right" @click.stop>
+                <div class="flex items-center justify-end gap-2">
+                  <button @click="openModal(r)" class="p-2 text-slate-400 hover:text-blue-600 hover:bg-blue-50 rounded-lg transition-colors" title="編輯">
+                    <i data-lucide="edit-2" class="w-4 h-4"></i>
+                  </button>
+                  <button @click="deleteReimbursement(r.id)" class="p-2 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-colors" title="刪除">
+                    <i data-lucide="trash-2" class="w-4 h-4"></i>
+                  </button>
+                </div>
+              </td>
+            </tr>
+            <tr v-if="filteredItems.length === 0">
+              <td colspan="6" class="px-6 py-12 text-center text-slate-400">
+                <div class="flex flex-col items-center justify-center">
+                  <i data-lucide="file-x" class="w-12 h-12 mb-3 text-slate-300"></i>
+                  <p>沒有找到符合條件的申請紀錄。</p>
+                </div>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Summary Cards -->
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mt-8">
+        <div class="bg-white p-5 rounded-xl border border-gray-200 shadow-sm">
+          <h3 class="font-bold text-slate-800 mb-4 flex items-center gap-2">
+            <i data-lucide="pie-chart" class="w-5 h-5 text-blue-500"></i>
+            金額摘要
+          </h3>
+          <div class="space-y-3">
+            <div class="flex justify-between items-center">
+              <span class="text-sm text-slate-500">已付款總額</span>
+              <span class="font-bold text-slate-800">${{ totalPaidAmount.toLocaleString() }}</span>
+            </div>
+            <div class="flex justify-between items-center">
+              <span class="text-sm text-slate-500">已核准（未付款）</span>
+              <span class="font-bold text-slate-800">${{ totalApprovedUnpaidAmount.toLocaleString() }}</span>
+            </div>
+            <div class="flex justify-between items-center">
+              <span class="text-sm text-slate-500">待審核金額</span>
+              <span class="font-bold text-slate-800">${{ totalPendingAmount.toLocaleString() }}</span>
+            </div>
+          </div>
         </div>
-        <div class="summary-row">
-          <span>Pending Count</span>
-          <span>{{ pendingCount }}</span>
+        <div class="bg-white p-5 rounded-xl border border-gray-200 shadow-sm">
+          <h3 class="font-bold text-slate-800 mb-4 flex items-center gap-2">
+            <i data-lucide="bar-chart-3" class="w-5 h-5 text-emerald-500"></i>
+            數量統計
+          </h3>
+          <div class="space-y-3">
+            <div class="flex justify-between items-center">
+              <span class="text-sm text-slate-500">已付款筆數</span>
+              <span class="font-bold text-slate-800">{{ paidCount }}</span>
+            </div>
+            <div class="flex justify-between items-center">
+              <span class="text-sm text-slate-500">已核准（未付款）</span>
+              <span class="font-bold text-slate-800">{{ approvedUnpaidCount }}</span>
+            </div>
+            <div class="flex justify-between items-center">
+              <span class="text-sm text-slate-500">待審核筆數</span>
+              <span class="font-bold text-slate-800">{{ pendingCount }}</span>
+            </div>
+          </div>
         </div>
       </div>
     </div>
-
-    <br></br>
-    <br></br>
-    <div class="graffiti"> 大腸桿竣到此一遊 </div>
 
     <!-- Modal -->
-    <div v-if="showModal" class="modal-overlay">
-      <div class="modal">
-        <h2>{{ isEditing ? 'Edit Reimbursement' : 'Add Reimbursement' }}</h2>
-        <form @submit.prevent="saveReimbursement">
-          <div class="form-group">
-            <label>Content</label>
-            <input v-model="form.content" required />
+    <Transition name="fade">
+      <div v-if="showModal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+        <div class="bg-white rounded-xl shadow-2xl w-full max-w-md overflow-hidden" @click.stop>
+          <div class="px-6 py-4 border-b border-gray-100 flex justify-between items-center bg-gray-50">
+            <h3 class="font-bold text-lg text-slate-800">{{ isEditing ? '編輯報帳申請' : '新增報帳申請' }}</h3>
+            <button @click="closeModal" class="text-slate-400 hover:text-slate-600 transition-colors">
+              <i data-lucide="x" class="w-5 h-5"></i>
+            </button>
           </div>
-          <div class="form-group">
-            <label>Amount</label>
-            <input type="number" v-model.number="form.amount" required min="0" step="0.01" />
-          </div>
-          <div class="form-group">
-            <label>Type</label>
-            <select v-model="form.reim_type" required>
-              <option value="" disabled>Select Type</option>
-              <option v-for="t in typeOptions" :key="t" :value="t">
-                {{ t }}
-              </option>
-            </select>
-          </div>
-          <div class="form-group">
-            <label>Purpose</label>
-            <textarea v-model="form.purpose" rows="2"></textarea>
-          </div>
-          
-          <div class="form-group">
-            <label>Event</label>
-            <select v-model="form.event_id" @change="filterTeams">
-              <option :value="0">No Event</option>
-              <option v-for="event in events" :key="event.id" :value="event.id">
-                {{ event.name }}
-              </option>
-            </select>
-          </div>
-
-          <div class="form-group">
-            <label>Team</label>
-            <select v-model="form.team_id">
-              <option :value="0">No Team</option>
-              <option v-for="team in filteredTeams" :key="team.id" :value="team.id">
-                {{ team.name }}
-              </option>
-            </select>
-          </div>
-
-          <div class="form-group">
-            <label>Status</label>
-            <select v-model="form.status" required>
-              <option value="Pending">Pending</option>
-              <option value="Approved">Approved</option>
-              <option value="Rejected">Rejected</option>
-              <option value="Paid">Paid</option>
-            </select>
-          </div>
-          
-          <div class="modal-actions">
-            <button type="button" @click="closeModal" class="btn-cancel">Cancel</button>
-            <button type="submit" class="btn-save">Save</button>
-          </div>
-        </form>
+          <form @submit.prevent="saveReimbursement" class="p-6 space-y-4">
+            <div>
+              <label class="block text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1.5">項目標題</label>
+              <input v-model="form.content" type="text" placeholder="例如：迎新活動餐費" required class="w-full px-4 py-2 bg-slate-50 border border-gray-200 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none text-sm">
+            </div>
+            <div class="grid grid-cols-2 gap-4">
+              <div>
+                <label class="block text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1.5">金額</label>
+                <div class="relative">
+                  <span class="absolute left-3 top-1/2 -translate-y-1/2 text-slate-500">$</span>
+                  <input v-model.number="form.amount" type="number" required min="0" step="0.01" class="w-full pl-7 pr-4 py-2 bg-slate-50 border border-gray-200 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none text-sm">
+                </div>
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1.5">類別</label>
+                <select v-model="form.reim_type" required class="w-full px-4 py-2 bg-slate-50 border border-gray-200 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none text-sm">
+                  <option value="" disabled>選擇類別</option>
+                  <option v-for="t in typeOptions" :key="t" :value="t">{{ t }}</option>
+                </select>
+              </div>
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1.5">用途說明</label>
+              <textarea v-model="form.purpose" rows="2" class="w-full px-4 py-2 bg-slate-50 border border-gray-200 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none text-sm"></textarea>
+            </div>
+            <div class="grid grid-cols-2 gap-4">
+              <div>
+                <label class="block text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1.5">活動</label>
+                <select v-model="form.event_id" @change="filterTeams" class="w-full px-4 py-2 bg-slate-50 border border-gray-200 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none text-sm">
+                  <option :value="0">無</option>
+                  <option v-for="event in events" :key="event.id" :value="event.id">{{ event.name }}</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1.5">組別</label>
+                <select v-model="form.team_id" class="w-full px-4 py-2 bg-slate-50 border border-gray-200 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none text-sm">
+                  <option :value="0">無</option>
+                  <option v-for="team in filteredTeams" :key="team.id" :value="team.id">{{ team.name }}</option>
+                </select>
+              </div>
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1.5">狀態</label>
+              <select v-model="form.status" required class="w-full px-4 py-2 bg-slate-50 border border-gray-200 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none text-sm">
+                <option value="Pending">待審核</option>
+                <option value="Approved">已核准</option>
+                <option value="Rejected">已退回</option>
+                <option value="Paid">已付款</option>
+              </select>
+            </div>
+            <button type="submit" class="w-full py-2.5 bg-blue-600 text-white rounded-lg font-medium hover:bg-blue-700 shadow-sm transition-colors mt-2">
+              送出申請
+            </button>
+          </form>
+        </div>
       </div>
-    </div>
+    </Transition>
   </div>
 </template>
 
 <script setup lang="ts">
-import { ref, onMounted, computed } from 'vue';
+import { ref, onMounted, onUpdated, computed } from 'vue';
 import api from '../api/axios';
 import type { Reimbursement, Event, Team } from '../types';
 import { useAuthStore } from '../stores/auth';
@@ -163,6 +273,10 @@ const showModal = ref(false);
 const editingId = ref<number | null>(null);
 const authStore = useAuthStore();
 
+const searchQuery = ref('');
+const statusFilter = ref('');
+const typeFilter = ref('');
+
 const form = ref({
   content: '',
   amount: 0,
@@ -174,6 +288,17 @@ const form = ref({
 });
 
 const isEditing = computed(() => !!editingId.value);
+
+// Computed filters
+const filteredItems = computed(() => {
+  return reimbursements.value.filter(item => {
+    const matchesSearch = item.content?.toLowerCase().includes(searchQuery.value.toLowerCase()) || 
+                          item.adder?.name?.toLowerCase().includes(searchQuery.value.toLowerCase());
+    const matchesStatus = statusFilter.value ? item.status === statusFilter.value : true;
+    const matchesType = typeFilter.value ? item.reim_type === typeFilter.value : true;
+    return matchesSearch && matchesStatus && matchesType;
+  });
+});
 
 // Summaries
 const totalPaidAmount = computed(() =>
@@ -206,7 +331,6 @@ const pendingCount = computed(() =>
   reimbursements.value.filter(r => r.status === 'Pending').length
 );
 
-// Filter teams based on selected event
 const filteredTeams = computed(() => {
   if (!form.value.event_id) return [];
   return teams.value.filter(t => t.event_id === form.value.event_id);
@@ -219,7 +343,18 @@ onMounted(async () => {
     fetchTeams(),
     fetchTypeOptions(),
   ]);
+  initIcons();
 });
+
+onUpdated(() => {
+  initIcons();
+});
+
+const initIcons = () => {
+  if ((window as any).lucide) {
+    (window as any).lucide.createIcons();
+  }
+};
 
 async function fetchReimbursements() {
   try {
@@ -257,6 +392,36 @@ async function fetchTypeOptions() {
   }
 }
 
+function statusBadgeClass(status: string) {
+  switch(status) {
+    case 'Pending': return 'bg-amber-100 text-amber-700 border-amber-200';
+    case 'Approved': return 'bg-emerald-100 text-emerald-700 border-emerald-200';
+    case 'Rejected': return 'bg-rose-100 text-rose-700 border-rose-200';
+    case 'Paid': return 'bg-blue-100 text-blue-700 border-blue-200';
+    default: return 'bg-gray-100 text-gray-600 border-gray-200';
+  }
+}
+
+function statusDotClass(status: string) {
+  switch(status) {
+    case 'Pending': return 'bg-amber-500';
+    case 'Approved': return 'bg-emerald-500';
+    case 'Rejected': return 'bg-rose-500';
+    case 'Paid': return 'bg-blue-500';
+    default: return 'bg-gray-400';
+  }
+}
+
+function statusText(status: string) {
+  switch(status) {
+    case 'Pending': return '待審核';
+    case 'Approved': return '已核准';
+    case 'Rejected': return '已退回';
+    case 'Paid': return '已付款';
+    default: return status;
+  }
+}
+
 function openModal(reim?: Reimbursement) {
   if (reim) {
     editingId.value = reim.id;
@@ -290,7 +455,6 @@ function closeModal() {
 }
 
 function filterTeams() {
-  // Reset team selection if it doesn't belong to the new event
   const currentTeam = teams.value.find(t => t.id === form.value.team_id);
   if (currentTeam && currentTeam.event_id !== form.value.event_id) {
     form.value.team_id = 0;
@@ -303,7 +467,7 @@ async function saveReimbursement() {
       ...form.value,
       event_id: form.value.event_id || null,
       team_id: form.value.team_id || null,
-      adder_id: authStore.user?.id, // Always set adder_id to current user
+      adder_id: authStore.user?.id,
     };
 
     if (isEditing.value) {
@@ -320,7 +484,7 @@ async function saveReimbursement() {
 }
 
 async function deleteReimbursement(id: number) {
-  if (!confirm('Are you sure you want to delete this reimbursement?')) return;
+  if (!confirm('確定要刪除這筆報帳紀錄嗎？')) return;
   
   try {
     await api.delete(`/reimbursements/${id}`);
@@ -333,213 +497,13 @@ async function deleteReimbursement(id: number) {
 </script>
 
 <style scoped>
-.reimbursement-management {
-  padding: 2rem;
-  color: #000000;
-  font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+.fade-enter-active,
+.fade-leave-active {
+  transition: opacity 0.3s ease;
 }
 
-th, td {
-  padding: 1rem;
-  text-align: left;
-  border-bottom: 1px solid #eee;
-  color: #000000; 
-  font-size: 0.95rem;
+.fade-enter-from,
+.fade-leave-to {
+  opacity: 0;
 }
-
-.header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: 2rem;
-}
-
-.header-actions {
-  display: flex;
-  gap: 0.75rem;
-  align-items: center;
-}
-
-table {
-  width: 100%;
-  border-collapse: collapse;
-  background: white;
-  box-shadow: 0 1px 3px rgba(0,0,0,0.1);
-}
-
-th, td {
-  padding: 1rem;
-  text-align: left;
-  border-bottom: 1px solid #eee;
-  color: #2c3e50;
-}
-
-th {
-  background-color: #f8f9fa;
-  font-weight: 600;
-}
-
-.btn-primary {
-  background-color: #42b983;
-  color: white;
-  padding: 0.5rem 1rem;
-  border: none;
-  border-radius: 4px;
-  cursor: pointer;
-}
-
-.btn-secondary {
-  background-color: #6c757d;
-  color: white;
-  padding: 0.5rem 1rem;
-  border-radius: 4px;
-  text-decoration: none;
-}
-
-.btn-edit {
-  background-color: #3498db;
-  color: white;
-  padding: 0.25rem 0.5rem;
-  border: none;
-  border-radius: 4px;
-  cursor: pointer;
-  margin-right: 0.5rem;
-}
-
-.btn-delete {
-  background-color: #e74c3c;
-  color: white;
-  padding: 0.25rem 0.5rem;
-  border: none;
-  border-radius: 4px;
-  cursor: pointer;
-}
-
-.modal-overlay {
-  position: fixed;
-  top: 0;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  background: rgba(0,0,0,0.5);
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  z-index: 1000;
-}
-
-.modal {
-  background: white;
-  padding: 2rem;
-  border-radius: 8px;
-  width: 100%;
-  max-width: 500px;
-  color: #2c3e50;
-}
-
-.form-group {
-  margin-bottom: 1rem;
-}
-
-.form-group label {
-  display: block;
-  margin-bottom: 0.5rem;
-  font-weight: 500;
-}
-
-.form-group input, .form-group textarea, .form-group select {
-  width: 100%;
-  padding: 0.5rem;
-  border: 1px solid #2c3e50;
-  border-radius: 4px;
-  background-color: #34495e;
-  color: white;
-  color-scheme: dark;
-}
-
-.form-group input:focus, .form-group textarea:focus, .form-group select:focus {
-  outline: none;
-  border-color: #42b983;
-}
-
-.modal-actions {
-  display: flex;
-  justify-content: flex-end;
-  gap: 1rem;
-  margin-top: 2rem;
-}
-
-.btn-cancel {
-  background: #95a5a6;
-  color: white;
-  border: none;
-  padding: 0.5rem 1rem;
-  border-radius: 4px;
-  cursor: pointer;
-}
-
-.btn-save {
-  background: #42b983;
-  color: white;
-  border: none;
-  padding: 0.5rem 1rem;
-  border-radius: 4px;
-  cursor: pointer;
-}
-
-.status-badge {
-  padding: 0.25rem 0.5rem;
-  border-radius: 12px;
-  font-size: 0.85rem;
-  font-weight: 500;
-}
-
-.status-badge.pending {
-  background-color: #f1c40f;
-  color: #fff;
-}
-
-.status-badge.approved {
-  background-color: #2ecc71;
-  color: #fff;
-}
-
-.status-badge.rejected {
-  background-color: #e74c3c;
-  color: #fff;
-}
-
-.status-badge.paid {
-  background-color: #3498db;
-  color: #fff;
-}
-
-.summary-section {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
-  gap: 1rem;
-  margin-top: 2rem;
-}
-
-.summary-card {
-  background: white;
-  padding: 1.25rem;
-  border-radius: 8px;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
-}
-
-.summary-card h3 {
-  margin-bottom: 0.75rem;
-}
-
-.summary-row {
-  display: flex;
-  justify-content: space-between;
-  margin-bottom: 0.5rem;
-}
-
-.graffiti {
-  color:white;
-}
-
 </style>

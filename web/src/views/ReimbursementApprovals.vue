@@ -1,53 +1,89 @@
 <template>
-  <div class="reimbursement-approvals">
-    <div class="header">
-      <h1>Pending Reimbursements Approval</h1>
-      <router-link to="/reimbursements" class="btn-secondary">Back to List</router-link>
-    </div>
+  <div class="h-full flex flex-col overflow-hidden">
+    <!-- Header -->
+    <header class="bg-white border-b border-gray-200 px-8 py-5 flex items-center justify-between shadow-sm z-10 shrink-0">
+      <div>
+        <h2 class="text-2xl font-bold text-slate-800">待審核報帳</h2>
+        <p class="text-slate-500 text-sm mt-1">審核待處理的報帳申請。</p>
+      </div>
+      <div class="flex items-center gap-4">
+        <router-link to="/reimbursements" class="flex items-center gap-2 px-4 py-2 bg-white border border-gray-300 text-slate-600 rounded-lg font-medium hover:bg-gray-50 transition-colors">
+          <i data-lucide="arrow-left" class="w-4 h-4"></i>
+          返回列表
+        </router-link>
+      </div>
+    </header>
 
-    <div
-      v-if="message"
-      :class="['message-bar', messageType === 'error' ? 'error' : 'success']"
-    >
-      {{ message }}
-    </div>
+    <!-- Content Area -->
+    <div class="flex-1 overflow-auto p-8 bg-slate-50">
+      <!-- Message Bar -->
+      <Transition name="fade">
+        <div v-if="message" :class="messageType === 'error' ? 'bg-rose-50 border-rose-200 text-rose-700' : 'bg-emerald-50 border-emerald-200 text-emerald-700'" class="mb-6 p-4 rounded-lg border flex items-center gap-2">
+          <i :data-lucide="messageType === 'error' ? 'alert-circle' : 'check-circle'" class="w-5 h-5"></i>
+          {{ message }}
+        </div>
+      </Transition>
 
-    <div class="table-container">
-      <table>
-        <thead>
-          <tr>
-            <th>ID</th>
-            <th>Content</th>
-            <th>Amount</th>
-            <th>Type</th>
-            <th>Team</th>
-            <th>Event</th>
-            <th>Actions</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr
-            v-for="r in reimbursements"
-            :key="r.id"
-          >
-            <td>{{ r.id }}</td>
-            <td>{{ r.content }}</td>
-            <td>{{ r.amount }}</td>
-            <td>{{ r.reim_type }}</td>
-            <td>{{ r.team?.name || '-' }}</td>
-            <td>{{ r.event?.name || '-' }}</td>
-            <td>
-              <button class="btn-approve" @click="approve(r.id)">Approve</button>
-            </td>
-          </tr>
-        </tbody>
-      </table>
+      <!-- Pending Count Badge -->
+      <div class="mb-6 flex items-center gap-3">
+        <div class="bg-amber-100 text-amber-700 px-4 py-2 rounded-full text-sm font-medium flex items-center gap-2">
+          <i data-lucide="clock" class="w-4 h-4"></i>
+          {{ reimbursements.length }} 筆待審核
+        </div>
+      </div>
+
+      <!-- Table -->
+      <div class="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
+        <table class="w-full text-left border-collapse">
+          <thead>
+            <tr class="bg-gray-50 border-b border-gray-200 text-xs font-semibold text-slate-500 uppercase tracking-wider">
+              <th class="px-6 py-4">ID</th>
+              <th class="px-6 py-4">項目說明</th>
+              <th class="px-6 py-4">金額</th>
+              <th class="px-6 py-4">類別</th>
+              <th class="px-6 py-4">組別 / 活動</th>
+              <th class="px-6 py-4 text-right">操作</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-gray-100">
+            <tr v-for="r in reimbursements" :key="r.id" class="hover:bg-blue-50/30 transition-colors">
+              <td class="px-6 py-4 font-mono text-sm text-slate-500">#{{ r.id }}</td>
+              <td class="px-6 py-4">
+                <div class="font-medium text-slate-800">{{ r.content }}</div>
+              </td>
+              <td class="px-6 py-4 font-bold text-slate-700">
+                ${{ r.amount?.toLocaleString() }}
+              </td>
+              <td class="px-6 py-4">
+                <span class="text-xs bg-gray-100 text-gray-600 px-2 py-1 rounded">{{ r.reim_type }}</span>
+              </td>
+              <td class="px-6 py-4 text-sm text-slate-600">
+                {{ r.team?.name || r.event?.name || '-' }}
+              </td>
+              <td class="px-6 py-4 text-right">
+                <button @click="approve(r.id)" class="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg font-medium transition-colors shadow-sm flex items-center gap-2 ml-auto">
+                  <i data-lucide="check" class="w-4 h-4"></i>
+                  核准
+                </button>
+              </td>
+            </tr>
+            <tr v-if="reimbursements.length === 0">
+              <td colspan="6" class="px-6 py-12 text-center text-slate-400">
+                <div class="flex flex-col items-center justify-center">
+                  <i data-lucide="inbox" class="w-12 h-12 mb-3 text-slate-300"></i>
+                  <p>目前沒有待審核的報帳申請。</p>
+                </div>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
     </div>
   </div>
 </template>
 
 <script setup lang="ts">
-import { onMounted, ref } from 'vue';
+import { onMounted, onUpdated, ref } from 'vue';
 import api from '../api/axios';
 import type { Reimbursement } from '../types';
 
@@ -63,7 +99,7 @@ async function fetchPending() {
     messageType.value = null;
   } catch (err) {
     console.error('Failed to fetch pending reimbursements', err);
-    message.value = 'Failed to load pending reimbursements.';
+    message.value = '載入失敗，請稍後再試。';
     messageType.value = 'error';
   }
 }
@@ -72,88 +108,42 @@ async function approve(id: number) {
   try {
     await api.post(`/reimbursements/${id}/approve`, { force: false });
     await fetchPending();
-    message.value = 'Reimbursement approved.';
+    message.value = '報帳申請已核准！';
     messageType.value = 'success';
+    setTimeout(() => {
+      message.value = null;
+    }, 3000);
   } catch (err) {
     console.error('Failed to approve reimbursement', err);
-    message.value = 'Failed to approve reimbursement.';
+    message.value = '核准失敗，請稍後再試。';
     messageType.value = 'error';
   }
 }
 
-onMounted(fetchPending);
+const initIcons = () => {
+  if ((window as any).lucide) {
+    (window as any).lucide.createIcons();
+  }
+};
+
+onMounted(() => {
+  fetchPending();
+  initIcons();
+});
+
+onUpdated(() => {
+  initIcons();
+});
 </script>
 
 <style scoped>
-.reimbursement-approvals {
-  padding: 2rem;
-  color: #000000;
-  font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+.fade-enter-active,
+.fade-leave-active {
+  transition: opacity 0.3s ease;
 }
 
-.header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: 2rem;
-}
-
-.table-container {
-  overflow-x: auto;
-}
-
-table {
-  width: 100%;
-  border-collapse: collapse;
-  background: white;
-  box-shadow: 0 1px 3px rgba(0,0,0,0.1);
-}
-
-th, td {
-  padding: 1rem;
-  border-bottom: 1px solid #eee;
-  color: #2c3e50;
-  font-size: 0.95rem;
-}
-
-th {
-  background-color: #f8f9fa;
-  font-weight: 600;
-}
-
-.btn-secondary {
-  background-color: #6c757d;
-  color: white;
-  padding: 0.5rem 1rem;
-  border-radius: 4px;
-  text-decoration: none;
-}
-
-.btn-approve {
-  background-color: #28a745;
-  color: white;
-  padding: 0.25rem 0.75rem;
-  border-radius: 4px;
-  border: none;
-  cursor: pointer;
-}
-
-.message-bar {
-  margin-bottom: 1rem;
-  padding: 0.75rem 1rem;
-  border-radius: 4px;
-  font-size: 0.9rem;
-}
-
-.message-bar.success {
-  background-color: #e6ffed;
-  border: 1px solid #28a745;
-  color: #155724;
-}
-
-.message-bar.error {
-  background-color: #ffe6e6;
-  border: 1px solid #e74c3c;
-  color: #721c24;
+.fade-enter-from,
+.fade-leave-to {
+  opacity: 0;
 }
 </style>

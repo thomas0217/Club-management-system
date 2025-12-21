@@ -1,7 +1,7 @@
 <template>
-  <div class="main-layout">
+  <div class="flex h-screen overflow-hidden">
     <Sidebar />
-    <main class="main-content">
+    <main class="flex-1 ml-64 flex flex-col h-full overflow-hidden">
       <router-view></router-view>
     </main>
   </div>
@@ -12,15 +12,5 @@ import Sidebar from '../components/Sidebar.vue';
 </script>
 
 <style scoped>
-.main-layout {
-  display: flex;
-  min-height: 100vh;
-}
-
-.main-content {
-  flex: 1;
-  margin-left: 250px; /* Width of the sidebar */
-  padding: 2rem;
-  background-color: #f5f7fa;
-}
+/* Layout handled by Tailwind classes */
 </style>

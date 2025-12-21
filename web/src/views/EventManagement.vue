@@ -1,187 +1,247 @@
 <template>
-  <div class="event-management" v-if="!showEditPanel">
-    <div v-if="successMessage" class="success-banner">
+  <div class="h-full flex flex-col overflow-hidden" v-if="!showEditPanel">
+    <!-- Success Banner -->
+    <div v-if="successMessage" class="mx-8 mt-4 p-3 bg-emerald-50 border border-emerald-200 text-emerald-700 rounded-lg flex items-center gap-2">
+      <i data-lucide="check-circle" class="w-5 h-5"></i>
       {{ successMessage }}
     </div>
-    <div class="header">
-      <h1>Event Management</h1>
-      <button v-if="canEdit" @click="openModal()" class="btn-primary">Add Event</button>
-    </div>
 
-    <div class="table-container">
-      <table>
-        <thead>
-          <tr>
-            <th>ID</th>
-            <th>Name</th>
-            <th>Description</th>
-            <th>Event Time</th>
-            <th>Teams</th>
-            <th v-if="canEdit">Actions</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr v-for="event in events" :key="event.id">
-            <td>{{ event.id }}</td>
-            <td>{{ event.name }}</td>
-            <td>{{ event.description }}</td>
-            <td>{{ formatDate(event.event_time) }}</td>
-            <td>
+    <!-- Header -->
+    <header class="bg-white border-b border-gray-200 px-8 py-5 flex items-center justify-between shadow-sm z-10 shrink-0">
+      <div>
+        <h2 class="text-2xl font-bold text-slate-800">活動管理</h2>
+        <p class="text-slate-500 text-sm mt-1">建立與管理社團活動、組別及成員配置。</p>
+      </div>
+      <div class="flex items-center gap-4">
+        <button class="relative p-2 text-slate-400 hover:text-slate-600 transition-colors">
+          <i data-lucide="bell" class="w-5 h-5"></i>
+          <span class="absolute top-1.5 right-1.5 w-2 h-2 bg-red-500 rounded-full border border-white"></span>
+        </button>
+        <button v-if="canEdit" @click="openModal()" class="flex items-center gap-2 px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg font-medium transition-colors shadow-sm">
+          <i data-lucide="plus-circle" class="w-4 h-4"></i>
+          新增活動
+        </button>
+      </div>
+    </header>
+
+    <!-- Content Area -->
+    <div class="flex-1 overflow-auto p-8 bg-slate-50">
+      <!-- Event Cards Grid -->
+      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+        <div v-for="event in events" :key="event.id" class="bg-white rounded-xl p-5 border border-gray-200 shadow-sm hover:shadow-md transition-all group relative cursor-pointer" @click="openEditPanel(event)">
+          <!-- Actions -->
+          <div class="absolute top-4 right-4 opacity-0 group-hover:opacity-100 transition-opacity flex gap-1" @click.stop>
+            <button v-if="canEdit" @click="openEditPanel(event)" class="p-1.5 text-slate-400 hover:text-blue-600 rounded hover:bg-blue-50">
+              <i data-lucide="edit-3" class="w-4 h-4"></i>
+            </button>
+            <button v-if="canEdit" @click="deleteEvent(event.id)" class="p-1.5 text-slate-400 hover:text-rose-600 rounded hover:bg-rose-50">
+              <i data-lucide="trash-2" class="w-4 h-4"></i>
+            </button>
+          </div>
+
+          <div class="flex items-center gap-3 mb-4">
+            <div class="w-2 h-10 rounded-full bg-blue-500"></div>
+            <div>
+              <h3 class="font-bold text-base text-slate-800">{{ event.name }}</h3>
+              <span class="text-xs text-slate-400">{{ formatDate(event.event_time) }}</span>
+            </div>
+          </div>
+
+          <p class="text-sm text-slate-600 mb-4 line-clamp-2">{{ event.description || '無描述' }}</p>
+
+          <div class="flex items-center justify-between pt-3 border-t border-gray-100">
+            <div class="flex flex-wrap gap-1">
               <template v-if="event.teams && event.teams.length">
-                <template v-if="event.teams.length <= 3">
-                  <span
-                    v-for="team in event.teams"
-                    :key="team.id"
-                    class="team-badge"
-                  >
-                    {{ team.name }}
-                  </span>
-                </template>
-                <template v-else>
-                  <span
-                    v-for="team in event.teams.slice(0, 2)"
-                    :key="team.id"
-                    class="team-badge"
-                  >
-                    {{ team.name.length > 8 ? team.name.slice(0, 8) + '…' : team.name }}
-                  </span>
-                  <span class="team-others">
-                    and {{ event.teams.length - 2 }} other teams...
-                  </span>
-                </template>
+                <span v-for="team in event.teams.slice(0, 2)" :key="team.id" class="text-xs bg-slate-100 text-slate-600 px-2 py-0.5 rounded-full">
+                  {{ team.name.length > 8 ? team.name.slice(0, 8) + '…' : team.name }}
+                </span>
+                <span v-if="event.teams.length > 2" class="text-xs text-slate-400">
+                  +{{ event.teams.length - 2 }}
+                </span>
               </template>
-            </td>
-            <td v-if="canEdit">
-              <button @click="openEditPanel(event)" class="btn-secondary">Edit</button>
-              <button @click="deleteEvent(event.id)" class="btn-delete">Delete</button>
-            </td>
-          </tr>
-        </tbody>
-      </table>
-    </div>
+              <span v-else class="text-xs text-slate-400">無組別</span>
+            </div>
+            <span class="text-xs font-medium text-slate-500 flex items-center gap-1">
+              <i data-lucide="users" class="w-3 h-3"></i>
+              {{ getTotalMembers(event) }} 成員
+            </span>
+          </div>
+        </div>
 
-    <!-- Modal -->
-    <div v-if="showModal" class="modal-overlay">
-      <div class="modal">
-        <h2>{{ isEditing ? 'Edit Event' : 'Add Event' }}</h2>
-        <form @submit.prevent="saveEvent">
-          <div class="form-group">
-            <label>Name</label>
-            <input v-model="form.name" required />
+        <!-- Add New Card -->
+        <button v-if="canEdit" @click="openModal()" class="border-2 border-dashed border-gray-200 rounded-xl p-5 flex flex-col items-center justify-center text-slate-400 hover:border-blue-400 hover:text-blue-500 hover:bg-blue-50/30 transition-all min-h-[200px]">
+          <div class="w-10 h-10 rounded-full bg-gray-50 flex items-center justify-center mb-2">
+            <i data-lucide="plus" class="w-5 h-5"></i>
           </div>
-          <div class="form-group">
-            <label>Description</label>
-            <textarea v-model="form.description" rows="3"></textarea>
-          </div>
-          <div class="form-group">
-            <label>Event Time</label>
-            <input type="datetime-local" v-model="form.event_time" required />
-          </div>
-
-          <!-- Teams Section moved to Edit Event panel -->
-          <p class="hint-text">
-            To manage teams and members, use the "Edit Event" button in the event list.
-          </p>
-          
-          <div class="modal-actions">
-            <button type="button" @click="closeModal" class="btn-cancel">Cancel</button>
-            <button type="submit" class="btn-save">Save</button>
-          </div>
-        </form>
+          <span class="text-sm font-medium">建立新活動</span>
+        </button>
       </div>
     </div>
 
+    <!-- Create Modal -->
+    <Transition name="fade">
+      <div v-if="showModal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+        <div class="bg-white rounded-xl shadow-2xl w-full max-w-md overflow-hidden" @click.stop>
+          <div class="px-6 py-4 border-b border-gray-100 flex justify-between items-center bg-gray-50">
+            <h3 class="font-bold text-lg text-slate-800">{{ isEditing ? '編輯活動' : '新增活動' }}</h3>
+            <button @click="closeModal" class="text-slate-400 hover:text-slate-600 transition-colors">
+              <i data-lucide="x" class="w-5 h-5"></i>
+            </button>
+          </div>
+          <form @submit.prevent="saveEvent" class="p-6 space-y-4">
+            <div>
+              <label class="block text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1.5">活動名稱</label>
+              <input v-model="form.name" type="text" required class="w-full px-4 py-2 bg-slate-50 border border-gray-200 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none text-sm">
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1.5">活動描述</label>
+              <textarea v-model="form.description" rows="3" class="w-full px-4 py-2 bg-slate-50 border border-gray-200 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none text-sm"></textarea>
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1.5">活動時間</label>
+              <input type="datetime-local" v-model="form.event_time" required class="w-full px-4 py-2 bg-slate-50 border border-gray-200 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none text-sm">
+            </div>
+            <p class="text-xs text-slate-400 italic">
+              組別與成員管理請在建立後使用「編輯」功能。
+            </p>
+            <div class="pt-4 flex gap-3">
+              <button type="button" @click="closeModal" class="flex-1 py-2.5 bg-white border border-gray-300 text-slate-600 rounded-lg font-medium hover:bg-gray-50 transition-colors">取消</button>
+              <button type="submit" class="flex-1 py-2.5 bg-blue-600 text-white rounded-lg font-medium hover:bg-blue-700 shadow-sm transition-colors">
+                儲存
+              </button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </Transition>
   </div>
 
   <!-- Edit Event Panel -->
-  <div v-else class="edit-event-panel">
-    <div class="edit-event-header">
-      <div>
-        <h2>Edit Event - {{ form.name }}</h2>
-        <p class="edit-event-subtitle">Manage teams, members, and budgets for this event.</p>
+  <div v-else class="h-full flex flex-col overflow-hidden">
+    <!-- Edit Panel Header -->
+    <header class="bg-white border-b border-gray-200 px-8 py-4 flex items-center justify-between shadow-sm z-10 shrink-0">
+      <div class="flex items-center gap-2 text-sm text-slate-500">
+        <button @click="closeEditPanel" class="hover:text-slate-800 cursor-pointer flex items-center gap-1">
+          <i data-lucide="arrow-left" class="w-4 h-4"></i>
+          活動列表
+        </button>
+        <i data-lucide="chevron-right" class="w-4 h-4"></i>
+        <span class="font-bold text-slate-800">{{ form.name }}</span>
       </div>
-      <div class="edit-event-actions">
-        <button class="btn-cancel" @click="closeEditPanel">Back</button>
-        <button class="btn-save" @click="saveEvent">Save Changes</button>
+      <div class="flex items-center gap-3">
+        <button @click="closeEditPanel" class="px-4 py-2 bg-white border border-gray-300 text-slate-600 rounded-lg font-medium hover:bg-gray-50 transition-colors">
+          返回
+        </button>
+        <button @click="saveEvent" class="px-4 py-2 bg-blue-600 text-white rounded-lg font-medium hover:bg-blue-700 shadow-sm transition-colors">
+          儲存變更
+        </button>
       </div>
-    </div>
+    </header>
 
-    <div class="edit-event-body">
-      <div class="event-info-card">
-        <div class="form-group">
-          <label>Name</label>
-          <input v-model="form.name" />
-        </div>
-        <div class="form-group">
-          <label>Description</label>
-          <textarea v-model="form.description" rows="3"></textarea>
-        </div>
-        <div class="form-group">
-          <label>Event Time</label>
-          <input type="datetime-local" v-model="form.event_time" />
-        </div>
-      </div>
-
-      <div class="teams-grid">
-        <div class="teams-grid-header">
-          <h3>Teams</h3>
-          <button class="btn-add-team" @click="addTeam">Add Team</button>
-        </div>
-
-        <div class="teams-grid-list">
-          <div
-            v-for="(team, index) in form.teams"
-            :key="team.id || index"
-            class="team-card"
-          >
-            <div class="team-card-header">
-              <input
-                v-model="team.name"
-                placeholder="Team Name"
-                class="team-name-input"
-              />
-              <button class="btn-delete-team" @click="removeTeam(index)">X</button>
-            </div>
-
-            <div class="team-card-summary">
-              <div class="summary-item">
-                <span class="summary-label">Members</span>
-                <span class="summary-value">{{ team.team_users?.length || 0 }}</span>
+    <!-- Edit Panel Body -->
+    <div class="flex-1 flex overflow-hidden">
+      <!-- Left Panel: Event Info -->
+      <div class="w-80 bg-white border-r border-gray-200 flex flex-col overflow-y-auto shrink-0">
+        <div class="p-6 space-y-6">
+          <div>
+            <h3 class="text-sm font-bold text-slate-800 mb-4 flex items-center gap-2">
+              <i data-lucide="info" class="w-4 h-4 text-blue-500"></i>
+              活動基本資訊
+            </h3>
+            <div class="space-y-4">
+              <div>
+                <label class="block text-xs font-semibold text-slate-500 uppercase tracking-wider mb-2">活動名稱</label>
+                <input v-model="form.name" type="text" class="w-full px-3 py-2 bg-slate-50 border border-gray-200 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none text-sm font-medium transition-all">
               </div>
-              <div class="summary-item">
-                <span class="summary-label">Budget</span>
-                <input
-                  type="number"
-                  v-model.number="team.budget"
-                  class="budget-input"
-                  min="0"
-                />
+              <div>
+                <label class="block text-xs font-semibold text-slate-500 uppercase tracking-wider mb-2">活動描述</label>
+                <textarea v-model="form.description" rows="3" class="w-full px-3 py-2 bg-slate-50 border border-gray-200 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none text-sm transition-all"></textarea>
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-500 uppercase tracking-wider mb-2">活動時間</label>
+                <input type="datetime-local" v-model="form.event_time" class="w-full px-3 py-2 bg-slate-50 border border-gray-200 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none text-sm transition-all">
               </div>
             </div>
+          </div>
 
-            <button class="btn-members" @click="toggleTeamDetails(index)">
-              {{ expandedTeamIndex === index ? 'Hide Details' : 'Show Details' }}
+          <div class="pt-6 border-t border-gray-100">
+            <h3 class="text-sm font-bold text-slate-800 mb-4 flex items-center gap-2">
+              <i data-lucide="pie-chart" class="w-4 h-4 text-emerald-500"></i>
+              預算概況
+            </h3>
+            <div class="p-4 bg-slate-50 rounded-xl border border-gray-100">
+              <div class="flex justify-between items-end mb-2">
+                <span class="text-xs text-slate-500 font-medium">總預算</span>
+                <span class="text-lg font-bold text-slate-800">${{ totalBudget.toLocaleString() }}</span>
+              </div>
+              <div class="text-xs text-slate-400">
+                共 {{ form.teams.length }} 個組別
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Right Panel: Teams Grid -->
+      <div class="flex-1 flex flex-col bg-slate-50/50 min-w-0 overflow-y-auto">
+        <div class="p-8">
+          <div class="flex justify-between items-end mb-6">
+            <div>
+              <h2 class="text-lg font-bold text-slate-800">組別列表</h2>
+              <p class="text-sm text-slate-500">定義活動的功能性分組與預算上限。</p>
+            </div>
+            <button @click="addTeam" class="flex items-center gap-2 px-4 py-2 bg-white border border-gray-300 text-slate-700 rounded-lg hover:bg-gray-50 transition-colors shadow-sm text-sm font-medium">
+              <i data-lucide="plus" class="w-4 h-4"></i>
+              新增組別
             </button>
+          </div>
 
-            <div v-if="expandedTeamIndex === index" class="team-card-details">
-              <h4>Members</h4>
-              <div class="member-list">
-                <div
-                  v-for="user in users"
-                  :key="user.id"
-                  class="member-item"
-                >
-                  <label>
-                    <input
-                      type="checkbox"
-                      :checked="isUserInSpecificTeam(index, user.id)"
-                      @change="toggleUserInSpecificTeam(index, user.id)"
-                    />
-                    {{ user.name }} ({{ user.school }})
+          <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+            <div v-for="(team, index) in form.teams" :key="team.id || index" class="bg-white rounded-xl p-5 border border-gray-200 shadow-sm hover:shadow-md transition-all group relative">
+              <!-- Delete Button -->
+              <button @click="removeTeam(index)" class="absolute top-3 right-3 p-1 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded opacity-0 group-hover:opacity-100 transition-all">
+                <i data-lucide="x" class="w-4 h-4"></i>
+              </button>
+
+              <div class="mb-4">
+                <input v-model="team.name" placeholder="組別名稱" class="text-base font-bold text-slate-800 bg-transparent border-b border-transparent hover:border-gray-200 focus:border-blue-500 outline-none w-full pb-1 transition-all">
+              </div>
+
+              <div class="bg-slate-50 rounded-lg p-3 mb-4 border border-slate-100">
+                <div class="flex justify-between items-center mb-1">
+                  <span class="text-xs text-slate-500 font-medium">預算上限</span>
+                </div>
+                <div class="relative">
+                  <span class="absolute left-2 top-1/2 -translate-y-1/2 text-slate-500 text-sm">$</span>
+                  <input type="number" v-model.number="team.budget" min="0" class="w-full pl-6 pr-2 py-1.5 bg-white border border-gray-200 rounded text-sm font-bold text-slate-800 focus:ring-2 focus:ring-blue-500 outline-none">
+                </div>
+              </div>
+
+              <button @click="toggleTeamDetails(index)" class="w-full py-2 text-sm text-slate-500 hover:text-blue-600 hover:bg-blue-50 rounded-lg transition-colors flex items-center justify-center gap-1">
+                <i :data-lucide="expandedTeamIndex === index ? 'chevron-up' : 'chevron-down'" class="w-4 h-4"></i>
+                {{ expandedTeamIndex === index ? '收起成員' : '展開成員' }} ({{ team.team_users?.length || 0 }})
+              </button>
+
+              <!-- Expanded Members -->
+              <div v-if="expandedTeamIndex === index" class="mt-4 pt-4 border-t border-gray-100">
+                <h4 class="text-xs font-semibold text-slate-500 uppercase tracking-wider mb-3">成員列表</h4>
+                <div class="max-h-48 overflow-y-auto space-y-2">
+                  <label v-for="user in users" :key="user.id" class="flex items-center gap-2 p-2 rounded hover:bg-slate-50 cursor-pointer transition-colors">
+                    <input type="checkbox" :checked="isUserInSpecificTeam(index, user.id)" @change="toggleUserInSpecificTeam(index, user.id)" class="w-4 h-4 text-blue-600 rounded border-gray-300 focus:ring-blue-500">
+                    <span class="text-sm text-slate-700">{{ user.name }}</span>
+                    <span class="text-xs text-slate-400">({{ user.school || '-' }})</span>
                   </label>
                 </div>
               </div>
             </div>
+
+            <!-- Add New Team Card -->
+            <button @click="addTeam" class="border-2 border-dashed border-gray-200 rounded-xl p-5 flex flex-col items-center justify-center text-slate-400 hover:border-blue-400 hover:text-blue-500 hover:bg-blue-50/30 transition-all min-h-[160px]">
+              <div class="w-10 h-10 rounded-full bg-gray-50 flex items-center justify-center mb-2">
+                <i data-lucide="plus" class="w-5 h-5"></i>
+              </div>
+              <span class="text-sm font-medium">建立新組別</span>
+            </button>
           </div>
         </div>
       </div>
@@ -190,7 +250,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, onMounted, computed } from 'vue';
+import { ref, onMounted, onUpdated, computed } from 'vue';
 import api from '../api/axios';
 import type { Event, Team, User, TeamUser } from '../types';
 import { useAuthStore } from '../stores/auth';
@@ -200,9 +260,7 @@ const users = ref<User[]>([]);
 const successMessage = ref('');
 const showModal = ref(false);
 const showEditPanel = ref(false);
-const showMemberModal = ref(false);
 const editingId = ref<number | null>(null);
-const currentTeamIndex = ref<number>(0);
 const expandedTeamIndex = ref<number | null>(null);
 const authStore = useAuthStore();
 
@@ -225,9 +283,24 @@ const canEdit = computed(() => {
   return role === 'Admin' || role === 'Superuser';
 });
 
+const totalBudget = computed(() => {
+  return form.value.teams.reduce((sum, t) => sum + (t.budget || 0), 0);
+});
+
 onMounted(async () => {
   await Promise.all([fetchEvents(), fetchUsers()]);
+  initIcons();
 });
+
+onUpdated(() => {
+  initIcons();
+});
+
+const initIcons = () => {
+  if ((window as any).lucide) {
+    (window as any).lucide.createIcons();
+  }
+};
 
 async function fetchEvents() {
   try {
@@ -249,7 +322,12 @@ async function fetchUsers() {
 
 function formatDate(dateString: string) {
   if (!dateString) return '';
-  return new Date(dateString).toLocaleString();
+  return new Date(dateString).toLocaleString('zh-TW');
+}
+
+function getTotalMembers(event: Event) {
+  if (!event.teams) return 0;
+  return event.teams.reduce((sum, t) => sum + (t.team_users?.length || 0), 0);
 }
 
 function openModal(event?: Event) {
@@ -259,7 +337,6 @@ function openModal(event?: Event) {
     const offset = date.getTimezoneOffset() * 60000;
     const localISOTime = (new Date(date.getTime() - offset)).toISOString().slice(0, 16);
     
-    // Deep copy teams to avoid mutating original data
     const teams = event.teams?.map(t => ({
       ...t,
       team_users: t.team_users ? [...t.team_users] : []
@@ -288,7 +365,6 @@ function closeModal() {
   editingId.value = null;
 }
 
-// Team Management
 function addTeam() {
   form.value.teams.push({
     name: '',
@@ -301,40 +377,6 @@ function removeTeam(index: number) {
   form.value.teams.splice(index, 1);
 }
 
-// Member Management
-function openMemberModal(index: number) {
-  currentTeamIndex.value = index;
-  showMemberModal.value = true;
-}
-
-function closeMemberModal() {
-  showMemberModal.value = false;
-}
-
-function isUserInTeam(userId: number) {
-  const team = form.value.teams[currentTeamIndex.value];
-  if (!team) return false;
-  return team.team_users.some(tu => tu.user_id === userId);
-}
-
-function toggleUserInTeam(userId: number) {
-  const team = form.value.teams[currentTeamIndex.value];
-  if (!team) return;
-  const index = team.team_users.findIndex(tu => tu.user_id === userId);
-  
-  if (index === -1) {
-    // Add user
-    team.team_users.push({
-      team_id: team.id || 0, // 0 for new teams
-      user_id: userId
-    });
-  } else {
-    // Remove user
-    team.team_users.splice(index, 1);
-  }
-}
-
-// Edit Event panel helpers
 function openEditPanel(event: Event) {
   openModal(event);
   showModal.value = false;
@@ -382,21 +424,17 @@ async function saveEvent() {
     let eventId = editingId.value;
 
     if (isEditing.value && eventId) {
-      // Update Event
       await api.put(`/events/${eventId}`, eventPayload);
       
-      // Handle Teams Sync
       const originalEvent = events.value.find(e => e.id === eventId);
       const originalTeams = originalEvent?.teams || [];
       
-      // 1. Delete removed teams
       const currentTeamIds = form.value.teams.map(t => t.id).filter(id => id);
       const teamsToDelete = originalTeams.filter(t => !currentTeamIds.includes(t.id));
       for (const t of teamsToDelete) {
         await api.delete(`/teams/${t.id}`);
       }
 
-      // 2. Update or Create teams
       for (const team of form.value.teams) {
         let teamId = team.id;
         const teamPayload = {
@@ -406,21 +444,16 @@ async function saveEvent() {
         };
 
         if (teamId) {
-          // Update Team
           await api.put(`/teams/${teamId}`, teamPayload);
         } else {
-          // Create Team
           const res = await api.post('/teams', teamPayload);
           teamId = res.data.id;
         }
 
-        // 3. Sync Members for this team
-        // Get original members for this team (if it existed)
         const originalTeam = originalTeams.find(t => t.id === teamId);
         const originalUserIds = originalTeam?.team_users?.map(tu => tu.user_id) || [];
         const currentUserIds = team.team_users.map(tu => tu.user_id);
 
-        // Add new members
         const usersToAdd = currentUserIds.filter(uid => !originalUserIds.includes(uid));
         for (const uid of usersToAdd) {
           try {
@@ -430,7 +463,6 @@ async function saveEvent() {
           }
         }
 
-        // Remove deleted members
         const usersToRemove = originalUserIds.filter(uid => !currentUserIds.includes(uid));
         for (const uid of usersToRemove) {
           try {
@@ -442,7 +474,6 @@ async function saveEvent() {
       }
 
     } else {
-      // Create Event
       const res = await api.post('/events', eventPayload);
       eventId = res.data.id;
 
@@ -466,412 +497,51 @@ async function saveEvent() {
     if (showEditPanel.value) {
       showEditPanel.value = false;
       expandedTeamIndex.value = null;
-      successMessage.value = 'Changes saved successfully.';
+      successMessage.value = '變更已儲存成功！';
       setTimeout(() => {
         successMessage.value = '';
       }, 3000);
     } else {
       closeModal();
-      successMessage.value = 'Event saved successfully.';
+      successMessage.value = '活動已建立成功！';
       setTimeout(() => {
         successMessage.value = '';
       }, 3000);
     }
   } catch (err) {
     console.error('Failed to save event', err);
-    alert('Failed to save event');
+    alert('儲存失敗，請稍後再試');
   }
 }
 
 async function deleteEvent(id: number) {
-  if (!confirm('Are you sure you want to delete this event?')) return;
+  if (!confirm('確定要刪除這個活動嗎？此操作無法復原。')) return;
   
   try {
     await api.delete(`/events/${id}`);
     await fetchEvents();
   } catch (err) {
     console.error('Failed to delete event', err);
-    alert('Failed to delete event');
+    alert('刪除失敗');
   }
 }
 </script>
 
 <style scoped>
-.event-management {
-  padding: 2rem;
-  color: #000000;
-  font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+.fade-enter-active,
+.fade-leave-active {
+  transition: opacity 0.3s ease;
 }
 
-.success-banner {
-  margin-bottom: 1rem;
-  padding: 0.75rem 1rem;
-  border-radius: 4px;
-  background-color: #e8f8f2;
-  color: #1e7f56;
-  border: 1px solid #1e7f56;
+.fade-enter-from,
+.fade-leave-to {
+  opacity: 0;
 }
 
-.header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: 2rem;
-}
-
-.table-container {
-  overflow-x: auto;
-}
-
-table {
-  width: 100%;
-  border-collapse: collapse;
-  background: white;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
-}
-
-th,
-td {
-  padding: 1rem;
-  text-align: left;
-  border-bottom: 1px solid #eee;
-  color: #2c3e50;
-  font-size: 0.95rem;
-}
-
-th {
-  background-color: #f8f9fa;
-  font-weight: 600;
-}
-.btn-primary {
-  background-color: #42b983;
-  color: white;
-  padding: 0.5rem 1rem;
-  border: none;
-  border-radius: 4px;
-  cursor: pointer;
-}
-
-.btn-secondary {
-  background-color: #8e44ad;
-  color: white;
-  padding: 0.25rem 1.1rem;
-  border: none;
-  border-radius: 4px;
-  cursor: pointer;
-  margin-right: 0.5rem;
-}
-
-.btn-edit {
-  background-color: #3498db;
-  color: white;
-  padding: 0.25rem 0.5rem;
-  border: none;
-  border-radius: 4px;
-  cursor: pointer;
-  margin-right: 0.5rem;
-}
-
-.btn-delete {
-  background-color: #e74c3c;
-  color: white;
-  padding: 0.25rem 0.5rem;
-  border: none;
-  border-radius: 4px;
-  cursor: pointer;
-}
-
-.modal-overlay {
-  position: fixed;
-  top: 0;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  background: rgba(0,0,0,0.5);
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  z-index: 1000;
-}
-
-.modal {
-  background: white;
-  padding: 2rem;
-  border-radius: 8px;
-  width: 100%;
-  max-width: 600px;
-  max-height: 90vh;
-  overflow-y: auto;
-  color: #2c3e50;
-}
-
-.form-group {
-  margin-bottom: 1rem;
-}
-
-.form-group label {
-  display: block;
-  margin-bottom: 0.5rem;
-  font-weight: 500;
-}
-
-.form-group input, .form-group textarea {
-  width: 100%;
-  padding: 0.5rem;
-  border: 1px solid #2c3e50;
-  border-radius: 4px;
-  background-color: #34495e;
-  color: white;
-  color-scheme: dark;
-}
-
-.form-group input:focus, .form-group textarea:focus {
-  outline: none;
-  border-color: #42b983;
-}
-
-.modal-actions {
-  display: flex;
-  justify-content: flex-end;
-  gap: 1rem;
-  margin-top: 2rem;
-}
-
-.btn-cancel {
-  background: #95a5a6;
-  color: white;
-  border: none;
-  padding: 0.5rem 1rem;
-  border-radius: 4px;
-  cursor: pointer;
-}
-
-.btn-save {
-  background: #42b983;
-  color: white;
-  border: none;
-  padding: 0.5rem 1rem;
-  border-radius: 4px;
-  cursor: pointer;
-}
-
-.hint-text {
-  margin-top: 1rem;
-  font-size: 0.9rem;
-  color: #7f8c8d;
-}
-
-/* Teams Section Styles */
-.teams-section {
-  margin-top: 2rem;
-  border-top: 1px solid #eee;
-  padding-top: 1rem;
-}
-
-.section-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: 1rem;
-}
-
-.btn-add-team {
-  background-color: #2ecc71;
-  color: white;
-  border: none;
-  padding: 0.25rem 0.5rem;
-  border-radius: 4px;
-  cursor: pointer;
-}
-
-.team-row {
-  display: flex;
-  gap: 0.5rem;
-  margin-bottom: 0.5rem;
-  align-items: center;
-}
-
-.team-input {
-  flex: 1;
-}
-
-.btn-members {
-  background-color: #9b59b6;
-  color: white;
-  border: none;
-  padding: 0.5rem;
-  border-radius: 4px;
-  cursor: pointer;
-  font-size: 0.9rem;
-}
-
-.btn-delete-team {
-  background-color: #e74c3c;
-  color: white;
-  border: none;
-  padding: 0.5rem;
-  border-radius: 4px;
-  cursor: pointer;
-}
-
-.team-badge {
-  display: inline-block;
-  background-color: #34495e;
-  color: white;
-  padding: 0.2rem 0.5rem;
-  border-radius: 12px;
-  font-size: 0.8rem;
-  margin-right: 0.25rem;
-  margin-bottom: 0.25rem;
-}
-
-/* Member Modal Styles */
-.member-modal {
-  max-width: 400px;
-}
-
-.member-list {
-  max-height: 300px;
-  overflow-y: auto;
-  margin: 1rem 0;
-  border: 1px solid #eee;
-  padding: 0.5rem;
-}
-
-.member-item {
-  padding: 0.5rem;
-  border-bottom: 1px solid #f5f5f5;
-}
-
-.member-item:last-child {
-  border-bottom: none;
-}
-
-.member-item label {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  cursor: pointer;
-  margin: 0;
-}
-
-.member-item input[type="checkbox"] {
-  width: auto;
-  margin: 0;
-}
-
-/* Edit Event Panel */
-.edit-event-panel {
-  padding: 2rem;
-  color: #2c3e50;
-}
-
-.edit-event-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: 1.5rem;
-}
-
-.edit-event-subtitle {
-  margin-top: 0.25rem;
-  color: #7f8c8d;
-}
-
-.edit-event-actions {
-  display: flex;
-  gap: 0.75rem;
-}
-
-.edit-event-body {
-  display: grid;
-  grid-template-columns: minmax(0, 1.2fr) minmax(0, 2fr);
-  gap: 1.5rem;
-}
-
-.event-info-card {
-  background: white;
-  padding: 1.5rem;
-  border-radius: 8px;
-  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.08);
-}
-
-.teams-grid {
-  background: white;
-  padding: 1.5rem;
-  border-radius: 8px;
-  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.08);
-}
-
-.teams-grid-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: 1rem;
-}
-
-.teams-grid-list {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
-  gap: 1rem;
-}
-
-.team-card {
-  border: 1px solid #ecf0f1;
-  border-radius: 8px;
-  padding: 0.75rem;
-  background: #fdfdfd;
-  display: flex;
-  flex-direction: column;
-  gap: 0.5rem;
-}
-
-.team-card-header {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-}
-
-.team-name-input {
-  flex: 1;
-  padding: 0.35rem 0.5rem;
-  border-radius: 4px;
-  border: 1px solid #2c3e50;
-}
-
-.team-card-summary {
-  display: flex;
-  justify-content: space-between;
-  gap: 0.75rem;
-}
-
-.summary-item {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  font-size: 0.85rem;
-}
-
-.summary-label {
-  color: #7f8c8d;
-}
-
-.summary-value {
-  font-weight: 600;
-}
-
-.budget-input {
-  width: 100%;
-  padding: 0.35rem 0.5rem;
-  border-radius: 4px;
-  border: 1px solid #2c3e50;
-}
-
-.team-card-details {
-  margin-top: 0.5rem;
-}
-
-.team-card-details h4 {
-  margin-bottom: 0.5rem;
+.line-clamp-2 {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
 }
 </style>
