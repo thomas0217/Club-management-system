@@ -27,26 +27,30 @@ type DatabaseConfig struct {
 }
 
 func Load() *Config {
-	if err := godotenv.Load(); err != nil {
-		log.Println("No .env file found, reading from environment variables")
-	}
+	loadEnv()
 
-	return &Config{
+	cfg := &Config{
 		ServerPort:  getEnv("PORT", "8080"),
 		DatabaseURL: getEnv("DATABASE_URL", ""),
 		Database: DatabaseConfig{
-			Host:     getEnv("DB_HOST", "localhost"),
-			User:     getEnv("DB_USER", "postgres"),
-			Password: getEnv("DB_PASS", "postgres"),
-			Name:     getEnv("DB_NAME", "barclub"),
-			Port:     getEnv("DB_PORT", "5432"),
-			SSLMode:  getEnv("DB_SSLMODE", "disable"),
+			Host:     getEnv("DB_HOST", ""),
+			User:     getEnv("DB_USER", ""),
+			Password: getEnv("DB_PASS", ""),
+			Name:     getEnv("DB_NAME", ""),
+			Port:     getEnv("DB_PORT", ""),
+			SSLMode:  getEnv("DB_SSLMODE", ""),
 		},
 		JWTSecret:     getEnv("JWT_SECRET", "your_jwt_secret_key"),
 		AdminAccount:  getEnv("ADMIN_ACCOUNT", "admin"),
 		AdminPassword: getEnv("ADMIN_PASSWORD", "admin123"),
 		ReimTypes:     []string{"Alcohol", "Ice", "Food", "Transport", "Equipment", "Other"},
 	}
+
+	if cfg.DatabaseURL == "" && (cfg.Database.Host == "" || cfg.Database.User == "" || cfg.Database.Password == "" || cfg.Database.Name == "" || cfg.Database.Port == "") {
+		log.Fatal("database configuration missing: set DATABASE_URL or DB_* in .env or environment")
+	}
+
+	return cfg
 }
 
 func getEnv(key, fallback string) string {
@@ -54,4 +58,15 @@ func getEnv(key, fallback string) string {
 		return value
 	}
 	return fallback
+}
+
+func loadEnv() {
+	envPaths := []string{".env", "../.env", "../../.env", "mcsys/.env", "../mcsys/.env"}
+	for _, p := range envPaths {
+		if err := godotenv.Overload(p); err == nil {
+			log.Printf("Loaded env from %s", p)
+			return
+		}
+	}
+	log.Println("No .env file found via known paths; reading from OS environment variables")
 }

@@ -1,87 +1,170 @@
 <template>
-  <div class="user-management">
-    <div class="header">
-      <h1>User Management</h1>
-      <button @click="openModal()" class="btn-primary">Add User</button>
-    </div>
+  <div class="h-full flex flex-col overflow-hidden">
+    <!-- Header -->
+    <header class="bg-white border-b border-gray-200 px-8 py-5 flex items-center justify-between shadow-sm z-10 shrink-0">
+      <div>
+        <h2 class="text-2xl font-bold text-slate-800">使用者管理</h2>
+        <p class="text-slate-500 text-sm mt-1">管理系統成員、分配角色與權限設定。</p>
+      </div>
+      <div class="flex items-center gap-4">
+        <button class="relative p-2 text-slate-400 hover:text-slate-600 transition-colors">
+          <i data-lucide="bell" class="w-5 h-5"></i>
+          <span class="absolute top-1.5 right-1.5 w-2 h-2 bg-red-500 rounded-full border border-white"></span>
+        </button>
+        <button @click="openModal()" class="flex items-center gap-2 px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg font-medium transition-colors shadow-sm">
+          <i data-lucide="user-plus" class="w-4 h-4"></i>
+          新增使用者
+        </button>
+      </div>
+    </header>
 
-    <div class="table-container">
-      <table>
-        <thead>
-          <tr>
-            <th>ID</th>
-            <th>Name</th>
-            <th>Account</th>
-            <th>School</th>
-            <th>Role</th>
-            <th>Actions</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr v-for="u in users" :key="u.id">
-            <td>{{ u.id }}</td>
-            <td>{{ u.name }}</td>
-            <td>{{ u.account }}</td>
-            <td>{{ u.school }}</td>
-            <td>{{ u.role?.name }}</td>
-            <td>
-              <button @click="openModal(u)" class="btn-edit">Edit</button>
-            </td>
-          </tr>
-        </tbody>
-      </table>
+    <!-- Content Area -->
+    <div class="flex-1 overflow-auto p-8 bg-slate-50">
+      <!-- Filters & Stats -->
+      <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-6">
+        <div class="flex gap-2">
+          <div class="relative group">
+            <i data-lucide="search" class="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 w-4 h-4 group-focus-within:text-blue-500 transition-colors"></i>
+            <input 
+              v-model="searchQuery" 
+              type="text" 
+              placeholder="搜尋姓名、帳號..." 
+              class="pl-9 pr-4 py-2 bg-white border border-gray-200 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none w-64 shadow-sm transition-all"
+            >
+          </div>
+          <select v-model="roleFilter" class="px-4 py-2 bg-white border border-gray-200 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none text-slate-600 shadow-sm cursor-pointer hover:bg-gray-50">
+            <option value="">所有角色</option>
+            <option v-for="role in roles" :key="role.id" :value="role.id">
+              {{ role.name }}
+            </option>
+          </select>
+        </div>
+        
+        <div class="flex items-center gap-4 text-sm text-slate-500">
+          <span>顯示 <strong class="text-slate-800">{{ filteredUsers.length }}</strong> 位使用者</span>
+        </div>
+      </div>
+
+      <!-- User Table -->
+      <div class="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
+        <table class="w-full text-left border-collapse">
+          <thead>
+            <tr class="bg-gray-50 border-b border-gray-200 text-xs font-semibold text-slate-500 uppercase tracking-wider">
+              <th class="px-6 py-4">ID</th>
+              <th class="px-6 py-4">使用者資訊</th>
+              <th class="px-6 py-4">學校</th>
+              <th class="px-6 py-4">角色</th>
+              <th class="px-6 py-4 text-right">操作</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-gray-100">
+            <tr v-for="u in filteredUsers" :key="u.id" class="hover:bg-blue-50/30 transition-colors group">
+              <td class="px-6 py-4 font-mono text-sm text-slate-500">#{{ u.id }}</td>
+              <td class="px-6 py-4">
+                <div class="flex items-center gap-3">
+                  <div class="w-10 h-10 rounded-full bg-slate-800 text-white flex items-center justify-center font-bold text-sm">
+                    {{ u.name?.charAt(0).toUpperCase() }}
+                  </div>
+                  <div>
+                    <div class="font-bold text-slate-800">{{ u.name }}</div>
+                    <div class="text-xs text-slate-500">{{ u.account }}</div>
+                  </div>
+                </div>
+              </td>
+              <td class="px-6 py-4 text-sm text-slate-600">{{ u.school || '-' }}</td>
+              <td class="px-6 py-4">
+                <span :class="roleBadgeClass(u.role?.name)" class="px-2.5 py-1 rounded-full text-xs font-medium border">
+                  {{ u.role?.name }}
+                </span>
+              </td>
+              <td class="px-6 py-4 text-right">
+                <div class="flex items-center justify-end gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
+                  <button @click="openModal(u)" class="p-2 text-slate-400 hover:text-blue-600 hover:bg-blue-50 rounded-lg transition-colors" title="編輯">
+                    <i data-lucide="edit-2" class="w-4 h-4"></i>
+                  </button>
+                </div>
+              </td>
+            </tr>
+            <tr v-if="filteredUsers.length === 0">
+              <td colspan="5" class="px-6 py-12 text-center text-slate-400">
+                <div class="flex flex-col items-center justify-center">
+                  <i data-lucide="search-x" class="w-12 h-12 mb-3 text-slate-300"></i>
+                  <p>沒有找到符合條件的使用者。</p>
+                </div>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
     </div>
 
     <!-- Modal -->
-    <div v-if="showModal" class="modal-overlay">
-      <div class="modal">
-        <h2>{{ isEditing ? 'Edit User' : 'Add User' }}</h2>
-        <form @submit.prevent="saveUser">
-          <div class="form-group">
-            <label>Name</label>
-            <input v-model="form.name" required />
-          </div>
-          <div class="form-group">
-            <label>Account</label>
-            <input v-model="form.account" required />
-          </div>
-          <div class="form-group">
-            <label>Password</label>
-            <input v-model="form.password" type="password" :placeholder="isEditing ? 'Leave blank to keep unchanged' : ''" :required="!isEditing" />
-          </div>
-          <div class="form-group">
-            <label>School</label>
-            <input v-model="form.school" />
-          </div>
-          <div class="form-group">
-            <label>Leader Title</label>
-            <input v-model="form.leader_title" />
-          </div>
-          <div class="form-group">
-            <label>Bank Account</label>
-            <input v-model="form.bank_account" />
-          </div>
-          <div class="form-group">
-            <label>Role</label>
-            <select v-model="form.role_id" required>
-              <option v-for="role in roles" :key="role.id" :value="role.id">
-                {{ role.name }}
-              </option>
-            </select>
+    <Transition name="fade">
+      <div v-if="showModal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+        <div class="bg-white rounded-xl shadow-2xl w-full max-w-md overflow-hidden transform transition-all" @click.stop>
+          <div class="px-6 py-4 border-b border-gray-100 flex justify-between items-center bg-gray-50">
+            <h3 class="font-bold text-lg text-slate-800">{{ isEditing ? '編輯使用者' : '新增使用者' }}</h3>
+            <button @click="closeModal" class="text-slate-400 hover:text-slate-600 transition-colors">
+              <i data-lucide="x" class="w-5 h-5"></i>
+            </button>
           </div>
           
-          <div class="modal-actions">
-            <button type="button" @click="closeModal" class="btn-cancel">Cancel</button>
-            <button type="submit" class="btn-save">Save</button>
-          </div>
-        </form>
+          <form @submit.prevent="saveUser" class="p-6 space-y-4">
+            <div>
+              <label class="block text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1.5">姓名</label>
+              <input v-model="form.name" type="text" required class="w-full px-4 py-2 bg-slate-50 border border-gray-200 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none text-sm transition-all">
+            </div>
+
+            <div>
+              <label class="block text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1.5">帳號</label>
+              <input v-model="form.account" type="text" required class="w-full px-4 py-2 bg-slate-50 border border-gray-200 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none text-sm transition-all">
+            </div>
+
+            <div>
+              <label class="block text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1.5">密碼</label>
+              <input v-model="form.password" type="password" :placeholder="isEditing ? '留空則不變更' : ''" :required="!isEditing" class="w-full px-4 py-2 bg-slate-50 border border-gray-200 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none text-sm transition-all">
+            </div>
+
+            <div class="grid grid-cols-2 gap-4">
+              <div>
+                <label class="block text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1.5">學校</label>
+                <input v-model="form.school" class="w-full px-4 py-2 bg-slate-50 border border-gray-200 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none text-sm transition-all">
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1.5">角色</label>
+                <select v-model="form.role_id" required class="w-full px-4 py-2 bg-slate-50 border border-gray-200 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none text-sm cursor-pointer">
+                  <option v-for="role in roles" :key="role.id" :value="role.id">
+                    {{ role.name }}
+                  </option>
+                </select>
+              </div>
+            </div>
+
+            <div>
+              <label class="block text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1.5">職稱</label>
+              <input v-model="form.leader_title" class="w-full px-4 py-2 bg-slate-50 border border-gray-200 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none text-sm transition-all">
+            </div>
+
+            <div>
+              <label class="block text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1.5">銀行帳號</label>
+              <input v-model="form.bank_account" class="w-full px-4 py-2 bg-slate-50 border border-gray-200 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none text-sm transition-all">
+            </div>
+
+            <div class="pt-4 flex gap-3">
+              <button type="button" @click="closeModal" class="flex-1 py-2.5 bg-white border border-gray-300 text-slate-600 rounded-lg font-medium hover:bg-gray-50 transition-colors">取消</button>
+              <button type="submit" class="flex-1 py-2.5 bg-blue-600 text-white rounded-lg font-medium hover:bg-blue-700 shadow-sm transition-colors">
+                {{ isEditing ? '儲存變更' : '建立帳號' }}
+              </button>
+            </div>
+          </form>
+        </div>
       </div>
-    </div>
+    </Transition>
   </div>
 </template>
 
 <script setup lang="ts">
-import { ref, onMounted, computed } from 'vue';
+import { ref, onMounted, onUpdated, computed } from 'vue';
 import api from '../api/axios';
 import type { User, Role } from '../types';
 
@@ -89,6 +172,8 @@ const users = ref<User[]>([]);
 const roles = ref<Role[]>([]);
 const showModal = ref(false);
 const editingId = ref<number | null>(null);
+const searchQuery = ref('');
+const roleFilter = ref('');
 
 const form = ref({
   name: '',
@@ -102,10 +187,30 @@ const form = ref({
 
 const isEditing = computed(() => !!editingId.value);
 
+const filteredUsers = computed(() => {
+  return users.value.filter(user => {
+    const matchesSearch = user.name?.toLowerCase().includes(searchQuery.value.toLowerCase()) || 
+                          user.account?.toLowerCase().includes(searchQuery.value.toLowerCase());
+    const matchesRole = roleFilter.value ? user.role_id === Number(roleFilter.value) : true;
+    return matchesSearch && matchesRole;
+  });
+});
+
 onMounted(async () => {
   await fetchUsers();
   await fetchRoles();
+  initIcons();
 });
+
+onUpdated(() => {
+  initIcons();
+});
+
+const initIcons = () => {
+  if ((window as any).lucide) {
+    (window as any).lucide.createIcons();
+  }
+};
 
 async function fetchUsers() {
   try {
@@ -125,13 +230,25 @@ async function fetchRoles() {
   }
 }
 
+function roleBadgeClass(role?: string) {
+  switch(role) {
+    case 'Admin':
+    case 'Superuser':
+      return 'bg-slate-800 text-white border-slate-700';
+    case 'Manager':
+      return 'bg-indigo-100 text-indigo-700 border-indigo-200';
+    default:
+      return 'bg-gray-100 text-gray-600 border-gray-200';
+  }
+}
+
 function openModal(user?: User) {
   if (user) {
     editingId.value = user.id;
     form.value = {
       name: user.name,
       account: user.account,
-      password: '', // Don't fill password
+      password: '',
       school: user.school,
       leader_title: user.leader_title,
       bank_account: user.bank_account,
@@ -160,12 +277,9 @@ function closeModal() {
 async function saveUser() {
   try {
     const payload = { ...form.value };
-    // If editing and password is empty, remove it so it doesn't get updated to empty string
     if (isEditing.value && !payload.password) {
       delete (payload as any).password;
     }
-
-    // Ensure role_id is number
     payload.role_id = Number(payload.role_id);
 
     if (isEditing.value) {
@@ -183,139 +297,13 @@ async function saveUser() {
 </script>
 
 <style scoped>
-.user-management {
-  padding: 2rem;
-  color: #000000;
-  font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+.fade-enter-active,
+.fade-leave-active {
+  transition: opacity 0.3s ease;
 }
 
-.header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: 2rem;
-}
-
-table {
-  width: 100%;
-  border-collapse: collapse;
-  background: white;
-  box-shadow: 0 1px 3px rgba(0,0,0,0.1);
-}
-
-th, td {
-  padding: 1rem;
-  text-align: left;
-  border-bottom: 1px solid #eee;
-  color: #2c3e50;
-  font-size: 0.95rem;
-}
-
-th {
-  background-color: #f8f9fa;
-  font-weight: 600;
-}
-
-.btn-primary {
-  background-color: #42b983;
-  color: white;
-  padding: 0.5rem 1rem;
-  border: none;
-  border-radius: 4px;
-  cursor: pointer;
-}
-
-.btn-edit {
-  background-color: #3498db;
-  color: white;
-  padding: 0.25rem 0.5rem;
-  border: none;
-  border-radius: 4px;
-  cursor: pointer;
-}
-
-.modal-overlay {
-  position: fixed;
-  top: 0;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  background: rgba(0,0,0,0.5);
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  z-index: 1000;
-}
-
-.modal {
-  background: white;
-  padding: 2rem;
-  border-radius: 8px;
-  width: 100%;
-  max-width: 500px;
-  color: #2c3e50;
-}
-
-.form-group {
-  margin-bottom: 1rem;
-}
-
-.form-group label {
-  display: block;
-  margin-left: 1.0rem;
-  margin-bottom: 0.5rem;
-  text-align: left;
-    font-weight: 500;
-    font-size: large;
-    color: rgb(46, 46, 46);
-}
-
-.form-group input, .form-group select {
-    width: 90%;
-    padding: 0.55rem;
-    border: 1px solid #2c3e50;
-    border-radius: 4px;
-    text-align: left;
-    display: block;
-    margin: 0 auto 0 auto;
-    font-size: 0.95rem;
-    background-color: #34495e;
-    color: white;
-    color-scheme: dark;
-}
-
-.form-group input:focus, .form-group select:focus {
-  outline: none;
-  border-color: #42b983;
-}
-
-.form-group select {
-    width: 95%;
-    font-size: 0.95rem;
-}
-
-.modal-actions {
-  display: flex;
-  justify-content: flex-end;
-  gap: 1rem;
-  margin-top: 2rem;
-}
-
-.btn-cancel {
-  background: #95a5a6;
-  color: white;
-  border: none;
-  padding: 0.5rem 1rem;
-  border-radius: 4px;
-  cursor: pointer;
-}
-
-.btn-save {
-  background: #42b983;
-  color: white;
-  border: none;
-  padding: 0.5rem 1rem;
-  border-radius: 4px;
-  cursor: pointer;
+.fade-enter-from,
+.fade-leave-to {
+  opacity: 0;
 }
 </style>
