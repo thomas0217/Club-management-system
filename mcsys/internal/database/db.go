@@ -13,8 +13,8 @@ import (
 func Connect(cfg *config.Config) *gorm.DB {
 	var dsn string
 	if cfg.DatabaseURL != "" {
-		// If full URL provided (postgresql://...), use it directly
 		dsn = cfg.DatabaseURL
+		log.Println("Using DATABASE_URL for database connection")
 	} else {
 		dsn = fmt.Sprintf(
 			"host=%s user=%s password=%s dbname=%s port=%s sslmode=%s",
