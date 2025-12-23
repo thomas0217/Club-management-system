@@ -1,10 +1,12 @@
 ALL:
 - [ ] 刪除每頁的ID欄位(最後做 留著DEBUG用)
 - [ ] 統一每頁的文字格式
+- [ ] 每頁在從後端拿到資料前顯示一個「載入中」的訊息
 
 Reimbursement Management:
 - [ ] archive系統 (optional): 把確定不會再更改的紀錄歸檔，並開發archive頁面可以檢視 e.g. 2025上學期
 - [ ] Edit可以控制的項目要做權限控管 e.g. Admin才可以
+- [ ] 報帳紀錄的Edit頁面右上角的叉叉用不了
 
 Event Management:
 - [ ] Edit Event介面中 Description 欄位要可以自由收縮，打太多字的時候要可以自己拉長

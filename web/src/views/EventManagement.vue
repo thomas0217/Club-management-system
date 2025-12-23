@@ -1,5 +1,15 @@
 <template>
   <div class="h-full relative">
+    <!-- Loading overlay while initial data loads -->
+    <div v-if="loading" class="absolute inset-0 bg-white/70 backdrop-blur-sm z-50 flex items-center justify-center">
+      <div class="flex flex-col items-center gap-3">
+        <svg class="w-12 h-12 text-blue-600 animate-spin" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+          <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+          <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"></path>
+        </svg>
+        <div class="text-sm text-slate-600">Loading events...</div>
+      </div>
+    </div>
   <div class="h-full flex flex-col overflow-hidden" v-if="!showEditPanel">
     <!-- Success Banner -->
     <div v-if="successMessage" class="mx-8 mt-4 p-3 bg-emerald-50 border border-emerald-200 text-emerald-700 rounded-lg flex items-center gap-2">
@@ -583,6 +593,7 @@ import { useLucideIcons } from '../composables/useLucideIcons';
 const { initIcons } = useLucideIcons();
 
 const events = ref<Event[]>([]);
+const loading = ref<boolean>(true);
 const users = ref<User[]>([]);
 const successMessage = ref('');
 const showModal = ref(false);
@@ -749,7 +760,12 @@ watch(activeTab, async () => {
 });
 
 onMounted(async () => {
-  await Promise.all([fetchEvents(), fetchUsers()]);
+  loading.value = true;
+  try {
+    await Promise.all([fetchEvents(), fetchUsers()]);
+  } finally {
+    loading.value = false;
+  }
 });
 
 async function fetchEvents() {

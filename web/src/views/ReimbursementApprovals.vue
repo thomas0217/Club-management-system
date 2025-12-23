@@ -16,6 +16,16 @@
 
     <!-- Content Area -->
     <div class="flex-1 overflow-auto p-8 bg-slate-50">
+      <div v-if="loading" class="flex items-center justify-center h-64">
+        <div class="flex flex-col items-center gap-3">
+          <svg class="w-12 h-12 text-blue-600 animate-spin" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+            <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"></path>
+          </svg>
+          <div class="text-sm text-slate-600">Loading pending reimbursements...</div>
+        </div>
+      </div>
+      <template v-else>
       <!-- Message Bar -->
       <Transition name="fade">
         <div v-if="message" :class="messageType === 'error' ? 'bg-rose-50 border-rose-200 text-rose-700' : 'bg-emerald-50 border-emerald-200 text-emerald-700'" class="mb-6 p-4 rounded-lg border flex items-center gap-2">
@@ -93,6 +103,7 @@ useLucideIcons();
 const reimbursements = ref<Reimbursement[]>([]);
 const message = ref<string | null>(null);
 const messageType = ref<'success' | 'error' | null>(null);
+const loading = ref<boolean>(true);
 
 async function fetchPending() {
   try {
@@ -123,8 +134,13 @@ async function approve(id: number) {
   }
 }
 
-onMounted(() => {
-  fetchPending();
+onMounted(async () => {
+  loading.value = true;
+  try {
+    await fetchPending();
+  } finally {
+    loading.value = false;
+  }
 });
 </script>
 

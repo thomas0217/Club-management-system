@@ -20,13 +20,13 @@ func (r *TransactionRepository) Create(transaction *models.Transaction) error {
 
 func (r *TransactionRepository) GetAll() ([]models.Transaction, error) {
 	var transactions []models.Transaction
-	err := r.db.Find(&transactions).Error
+	err := r.db.Preload("Event").Preload("Operator").Find(&transactions).Error
 	return transactions, err
 }
 
 func (r *TransactionRepository) GetByID(id int) (*models.Transaction, error) {
 	var transaction models.Transaction
-	err := r.db.First(&transaction, id).Error
+	err := r.db.Preload("Event").Preload("Operator").First(&transaction, id).Error
 	return &transaction, err
 }
 

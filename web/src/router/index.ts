@@ -42,6 +42,11 @@ const router = createRouter({
           path: 'reimbursements/approvals',
           name: 'reimbursement-approvals',
           component: () => import('../views/ReimbursementApprovals.vue'),
+        },
+        {
+          path: 'transactions',
+          name: 'transactions',
+          component: () => import('../views/TransactionManagement.vue'),
         }
       ]
     }

@@ -20,6 +20,16 @@
 
     <!-- Content Area -->
     <div class="flex-1 overflow-auto p-8 bg-slate-50">
+      <div v-if="loading" class="flex items-center justify-center h-64">
+        <div class="flex flex-col items-center gap-3">
+          <svg class="w-12 h-12 text-blue-600 animate-spin" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+            <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"></path>
+          </svg>
+          <div class="text-sm text-slate-600">Loading users...</div>
+        </div>
+      </div>
+      <template v-else>
       <!-- Filters & Stats -->
       <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-6">
         <div class="flex gap-2">
@@ -96,6 +106,7 @@
           </tbody>
         </table>
       </div>
+      </template>
     </div>
 
     <!-- Modal -->
@@ -104,8 +115,11 @@
         <div class="bg-white rounded-xl shadow-2xl w-full max-w-md overflow-hidden transform transition-all" @click.stop>
           <div class="px-6 py-4 border-b border-gray-100 flex justify-between items-center bg-gray-50">
             <h3 class="font-bold text-lg text-slate-800">{{ isEditing ? 'Edit User' : 'Add User' }}</h3>
-            <button @click="closeModal" class="text-slate-400 hover:text-slate-600 transition-colors">
-              <i data-lucide="x" class="w-5 h-5"></i>
+            <button type="button" @click="closeModal" class="text-slate-400 hover:text-slate-600 transition-colors">
+              <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <line x1="18" y1="6" x2="6" y2="18"></line>
+                <line x1="6" y1="6" x2="18" y2="18"></line>
+              </svg>
             </button>
           </div>
           
@@ -173,6 +187,7 @@ useLucideIcons();
 
 const users = ref<User[]>([]);
 const roles = ref<Role[]>([]);
+const loading = ref<boolean>(true);
 const showModal = ref(false);
 const editingId = ref<number | null>(null);
 const searchQuery = ref('');
@@ -200,8 +215,12 @@ const filteredUsers = computed(() => {
 });
 
 onMounted(async () => {
-  await fetchUsers();
-  await fetchRoles();
+  loading.value = true;
+  try {
+    await Promise.all([fetchUsers(), fetchRoles()]);
+  } finally {
+    loading.value = false;
+  }
 });
 
 async function fetchUsers() {

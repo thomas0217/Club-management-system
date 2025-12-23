@@ -66,3 +66,15 @@ export interface Reimbursement {
   event?: Event;
   receipts?: Receipt[];
 }
+
+export interface Transaction {
+  id: number;
+  name: string;
+  trans_type: string;
+  amount: number;
+  created_at: string;
+  operator_id: number;
+  operator?: User;
+  event_id?: number;
+  event?: Event;
+}

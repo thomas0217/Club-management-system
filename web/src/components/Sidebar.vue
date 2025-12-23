@@ -47,6 +47,15 @@
         <span class="font-medium">Reimbursement</span>
       </router-link>
 
+      <router-link 
+        to="/transactions" 
+        class="nav-item flex items-center gap-3 px-4 py-3 rounded-lg transition-colors"
+        :class="$route.path.startsWith('/transactions') ? 'bg-blue-50 text-blue-600' : 'text-slate-500 hover:bg-slate-50 hover:text-blue-600'"
+      >
+        <i data-lucide="dollar-sign" class="w-5 h-5"></i>
+        <span class="font-medium">Transactions</span>
+      </router-link>
+
         <!-- Settings Section -->
       <div class="pt-4 mt-4 border-t border-gray-100">
         <p class="px-4 text-xs font-semibold text-slate-400 uppercase tracking-wider mb-2">Settings</p>

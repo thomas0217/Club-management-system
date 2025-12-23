@@ -24,6 +24,16 @@
 
     <!-- Content Area -->
     <div class="flex-1 overflow-auto p-8 bg-slate-50">
+      <div v-if="loading" class="flex items-center justify-center h-64">
+        <div class="flex flex-col items-center gap-3">
+          <svg class="w-12 h-12 text-blue-600 animate-spin" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+            <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"></path>
+          </svg>
+          <div class="text-sm text-slate-600">Loading reimbursements...</div>
+        </div>
+      </div>
+      <template v-else>
       <!-- Stats Cards -->
       <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
         <div class="bg-white p-5 rounded-xl border border-gray-200 shadow-sm flex items-center gap-4">
@@ -187,6 +197,7 @@
           </div>
         </div>
       </div>
+      </template>
     </div>
 
     <!-- Modal -->
@@ -195,8 +206,10 @@
         <div class="bg-white rounded-xl shadow-2xl w-full max-w-md overflow-hidden" @click.stop>
           <div class="px-6 py-4 border-b border-gray-100 flex justify-between items-center bg-gray-50">
             <h3 class="font-bold text-lg text-slate-800">{{ isEditing ? 'Edit Reimbursement' : 'New Reimbursement' }}</h3>
-            <button @click="closeModal" class="text-slate-400 hover:text-slate-600 transition-colors">
-              <i data-lucide="x" class="w-5 h-5"></i>
+            <button type="button" @click="closeModal" class="text-slate-400 hover:text-slate-600 transition-colors p-1">
+              <svg class="w-5 h-5" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+              </svg>
             </button>
           </div>
           <form @submit.prevent="saveReimbursement" class="p-6 space-y-4">
@@ -271,6 +284,7 @@ useLucideIcons();
 const reimbursements = ref<Reimbursement[]>([]);
 const events = ref<Event[]>([]);
 const teams = ref<Team[]>([]);
+const loading = ref<boolean>(true);
 const typeOptions = ref<string[]>([]);
 const showModal = ref(false);
 const editingId = ref<number | null>(null);
@@ -340,12 +354,17 @@ const filteredTeams = computed(() => {
 });
 
 onMounted(async () => {
-  await Promise.all([
-    fetchReimbursements(),
-    fetchEvents(),
-    fetchTeams(),
-    fetchTypeOptions(),
-  ]);
+  loading.value = true;
+  try {
+    await Promise.all([
+      fetchReimbursements(),
+      fetchEvents(),
+      fetchTeams(),
+      fetchTypeOptions(),
+    ]);
+  } finally {
+    loading.value = false;
+  }
 });
 
 async function fetchReimbursements() {
