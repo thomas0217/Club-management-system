@@ -83,9 +83,12 @@
 </template>
 
 <script setup lang="ts">
-import { onMounted, onUpdated, ref } from 'vue';
+import { onMounted, ref } from 'vue';
 import api from '../api/axios';
 import type { Reimbursement } from '../types';
+import { useLucideIcons } from '../composables/useLucideIcons';
+
+useLucideIcons();
 
 const reimbursements = ref<Reimbursement[]>([]);
 const message = ref<string | null>(null);
@@ -120,19 +123,8 @@ async function approve(id: number) {
   }
 }
 
-const initIcons = () => {
-  if ((window as any).lucide) {
-    (window as any).lucide.createIcons();
-  }
-};
-
 onMounted(() => {
   fetchPending();
-  initIcons();
-});
-
-onUpdated(() => {
-  initIcons();
 });
 </script>
 

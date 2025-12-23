@@ -164,9 +164,12 @@
 </template>
 
 <script setup lang="ts">
-import { ref, onMounted, onUpdated, computed } from 'vue';
+import { ref, onMounted, computed } from 'vue';
 import api from '../api/axios';
 import type { User, Role } from '../types';
+import { useLucideIcons } from '../composables/useLucideIcons';
+
+useLucideIcons();
 
 const users = ref<User[]>([]);
 const roles = ref<Role[]>([]);
@@ -199,18 +202,7 @@ const filteredUsers = computed(() => {
 onMounted(async () => {
   await fetchUsers();
   await fetchRoles();
-  initIcons();
 });
-
-onUpdated(() => {
-  initIcons();
-});
-
-const initIcons = () => {
-  if ((window as any).lucide) {
-    (window as any).lucide.createIcons();
-  }
-};
 
 async function fetchUsers() {
   try {

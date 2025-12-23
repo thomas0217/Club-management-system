@@ -260,10 +260,13 @@
 </template>
 
 <script setup lang="ts">
-import { ref, onMounted, onUpdated, computed } from 'vue';
+import { ref, onMounted, computed } from 'vue';
 import api from '../api/axios';
 import type { Reimbursement, Event, Team } from '../types';
 import { useAuthStore } from '../stores/auth';
+import { useLucideIcons } from '../composables/useLucideIcons';
+
+useLucideIcons();
 
 const reimbursements = ref<Reimbursement[]>([]);
 const events = ref<Event[]>([]);
@@ -343,18 +346,7 @@ onMounted(async () => {
     fetchTeams(),
     fetchTypeOptions(),
   ]);
-  initIcons();
 });
-
-onUpdated(() => {
-  initIcons();
-});
-
-const initIcons = () => {
-  if ((window as any).lucide) {
-    (window as any).lucide.createIcons();
-  }
-};
 
 async function fetchReimbursements() {
   try {

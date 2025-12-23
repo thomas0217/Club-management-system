@@ -63,9 +63,12 @@
 </template>
 
 <script setup lang="ts">
-import { ref, onMounted, onUpdated } from 'vue';
+import { ref } from 'vue';
 import { useAuthStore } from '../stores/auth';
 import { useRouter } from 'vue-router';
+import { useLucideIcons } from '../composables/useLucideIcons';
+
+useLucideIcons();
 
 const account = ref('');
 const password = ref('');
@@ -80,27 +83,14 @@ const handleLogin = async () => {
   error.value = '';
   try {
     await authStore.login(account.value, password.value);
+    // Don't set loading = false here - the component will be unmounted
     router.push('/');
   } catch (err: any) {
     error.value = err.response?.data?.error || '登入失敗，請檢查您的帳號密碼。';
-  } finally {
     loading.value = false;
   }
 };
 
-const initIcons = () => {
-  if ((window as any).lucide) {
-    (window as any).lucide.createIcons();
-  }
-};
-
-onMounted(() => {
-  initIcons();
-});
-
-onUpdated(() => {
-  initIcons();
-});
 </script>
 
 <style scoped>

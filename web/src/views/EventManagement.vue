@@ -250,10 +250,13 @@
 </template>
 
 <script setup lang="ts">
-import { ref, onMounted, onUpdated, computed } from 'vue';
+import { ref, onMounted, computed } from 'vue';
 import api from '../api/axios';
 import type { Event, Team, User, TeamUser } from '../types';
 import { useAuthStore } from '../stores/auth';
+import { useLucideIcons } from '../composables/useLucideIcons';
+
+useLucideIcons();
 
 const events = ref<Event[]>([]);
 const users = ref<User[]>([]);
@@ -289,18 +292,7 @@ const totalBudget = computed(() => {
 
 onMounted(async () => {
   await Promise.all([fetchEvents(), fetchUsers()]);
-  initIcons();
 });
-
-onUpdated(() => {
-  initIcons();
-});
-
-const initIcons = () => {
-  if ((window as any).lucide) {
-    (window as any).lucide.createIcons();
-  }
-};
 
 async function fetchEvents() {
   try {

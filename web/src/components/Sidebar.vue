@@ -80,9 +80,12 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, onUpdated } from 'vue';
+import { computed } from 'vue';
 import { useAuthStore } from '../stores/auth';
 import { useRouter } from 'vue-router';
+import { useLucideIcons } from '../composables/useLucideIcons';
+
+useLucideIcons();
 
 const authStore = useAuthStore();
 const router = useRouter();
@@ -96,21 +99,6 @@ const handleLogout = () => {
   authStore.logout();
   router.push('/login');
 };
-
-// Initialize Lucide icons
-const initIcons = () => {
-  if ((window as any).lucide) {
-    (window as any).lucide.createIcons();
-  }
-};
-
-onMounted(() => {
-  initIcons();
-});
-
-onUpdated(() => {
-  initIcons();
-});
 </script>
 
 <style scoped>

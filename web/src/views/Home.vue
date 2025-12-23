@@ -96,28 +96,17 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, onUpdated } from 'vue';
+import { computed } from 'vue';
 import { useAuthStore } from '../stores/auth';
+import { useLucideIcons } from '../composables/useLucideIcons';
+
+useLucideIcons();
 
 const authStore = useAuthStore();
 
 const userInitial = computed(() => {
   const name = authStore.user?.name || '';
   return name.charAt(0).toUpperCase();
-});
-
-const initIcons = () => {
-  if ((window as any).lucide) {
-    (window as any).lucide.createIcons();
-  }
-};
-
-onMounted(() => {
-  initIcons();
-});
-
-onUpdated(() => {
-  initIcons();
 });
 </script>
 
