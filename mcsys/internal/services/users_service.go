@@ -22,11 +22,11 @@ func NewUserService(repo *repositories.UserRepository, jwtSecret string) *UserSe
 func (s *UserService) Login(account, password string) (string, error) {
 	user, err := s.repo.GetByAccount(account)
 	if err != nil {
-		return "", errors.New("invalid credentials")
+		return "", errors.New("account not found")
 	}
 
 	if err := bcrypt.CompareHashAndPassword([]byte(user.Password), []byte(password)); err != nil {
-		return "", errors.New("invalid credentials")
+		return "", errors.New("wrong password")
 	}
 
 	// Generate JWT

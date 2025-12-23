@@ -47,13 +47,20 @@
           :disabled="loading"
           class="w-full py-3 bg-blue-600 hover:bg-blue-700 disabled:bg-blue-400 text-white rounded-xl font-medium transition-colors shadow-lg shadow-blue-500/25 flex items-center justify-center gap-2"
         >
-          <i v-if="loading" data-lucide="loader-2" class="w-5 h-5 animate-spin"></i>
+          <!-- Inline SVG spinner for reliable rendering -->
+          <svg v-if="loading" class="w-5 h-5 animate-spin" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+            <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+          </svg>
           <span>{{ loading ? '登入中...' : '登入' }}</span>
         </button>
 
         <Transition name="fade">
           <div v-if="error" class="p-3 bg-rose-50 border border-rose-200 text-rose-700 rounded-lg text-sm text-center flex items-center justify-center gap-2">
-            <i data-lucide="alert-circle" class="w-4 h-4"></i>
+            <!-- Inline SVG alert icon for reliable rendering -->
+            <svg class="w-4 h-4 flex-shrink-0" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+            </svg>
             {{ error }}
           </div>
         </Transition>
@@ -63,12 +70,12 @@
 </template>
 
 <script setup lang="ts">
-import { ref } from 'vue';
+import { ref, nextTick } from 'vue';
 import { useAuthStore } from '../stores/auth';
 import { useRouter } from 'vue-router';
 import { useLucideIcons } from '../composables/useLucideIcons';
 
-useLucideIcons();
+const { initIcons } = useLucideIcons();
 
 const account = ref('');
 const password = ref('');
@@ -86,10 +93,20 @@ const handleLogin = async () => {
     // Don't set loading = false here - the component will be unmounted
     router.push('/');
   } catch (err: any) {
-    error.value = err.response?.data?.error || '登入失敗，請檢查您的帳號密碼。';
+    const errorMessage = err.response?.data?.error || '';
+    const errorMap: Record<string, string> = {
+      'account not found': '帳號不存在，請確認您的帳號是否正確。',
+      'wrong password': '密碼錯誤，請重新輸入密碼。',
+      'Invalid request': '請求格式錯誤，請檢查輸入。',
+    };
+    error.value = errorMap[errorMessage] || '登入失敗，請檢查您的帳號密碼。';
     loading.value = false;
+    // Ensure icons are initialized after DOM update
+    await nextTick();
+    initIcons();
   }
 };
+
 
 </script>
 
