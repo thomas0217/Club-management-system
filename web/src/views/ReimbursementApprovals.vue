@@ -3,13 +3,13 @@
     <!-- Header -->
     <header class="bg-white border-b border-gray-200 px-8 py-5 flex items-center justify-between shadow-sm z-10 shrink-0">
       <div>
-        <h2 class="text-2xl font-bold text-slate-800">待審核報帳</h2>
-        <p class="text-slate-500 text-sm mt-1">審核待處理的報帳申請。</p>
+        <h2 class="text-2xl font-bold text-slate-800">Pending Reimbursements</h2>
+        <p class="text-slate-500 text-sm mt-1">Review pending reimbursement requests.</p>
       </div>
       <div class="flex items-center gap-4">
         <router-link to="/reimbursements" class="flex items-center gap-2 px-4 py-2 bg-white border border-gray-300 text-slate-600 rounded-lg font-medium hover:bg-gray-50 transition-colors">
           <i data-lucide="arrow-left" class="w-4 h-4"></i>
-          返回列表
+          Back to List
         </router-link>
       </div>
     </header>
@@ -28,7 +28,7 @@
       <div class="mb-6 flex items-center gap-3">
         <div class="bg-amber-100 text-amber-700 px-4 py-2 rounded-full text-sm font-medium flex items-center gap-2">
           <i data-lucide="clock" class="w-4 h-4"></i>
-          {{ reimbursements.length }} 筆待審核
+          {{ reimbursements.length }} Pending
         </div>
       </div>
 
@@ -38,11 +38,11 @@
           <thead>
             <tr class="bg-gray-50 border-b border-gray-200 text-xs font-semibold text-slate-500 uppercase tracking-wider">
               <th class="px-6 py-4">ID</th>
-              <th class="px-6 py-4">項目說明</th>
-              <th class="px-6 py-4">金額</th>
-              <th class="px-6 py-4">類別</th>
-              <th class="px-6 py-4">組別 / 活動</th>
-              <th class="px-6 py-4 text-right">操作</th>
+              <th class="px-6 py-4">Description</th>
+              <th class="px-6 py-4">Amount</th>
+              <th class="px-6 py-4">Category</th>
+              <th class="px-6 py-4">Team / Event</th>
+              <th class="px-6 py-4 text-right">Actions</th>
             </tr>
           </thead>
           <tbody class="divide-y divide-gray-100">
@@ -63,7 +63,7 @@
               <td class="px-6 py-4 text-right">
                 <button @click="approve(r.id)" class="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg font-medium transition-colors shadow-sm flex items-center gap-2 ml-auto">
                   <i data-lucide="check" class="w-4 h-4"></i>
-                  核准
+                  Approve
                 </button>
               </td>
             </tr>
@@ -71,7 +71,7 @@
               <td colspan="6" class="px-6 py-12 text-center text-slate-400">
                 <div class="flex flex-col items-center justify-center">
                   <i data-lucide="inbox" class="w-12 h-12 mb-3 text-slate-300"></i>
-                  <p>目前沒有待審核的報帳申請。</p>
+                  <p>No pending reimbursement requests.</p>
                 </div>
               </td>
             </tr>
@@ -102,7 +102,7 @@ async function fetchPending() {
     messageType.value = null;
   } catch (err) {
     console.error('Failed to fetch pending reimbursements', err);
-    message.value = '載入失敗，請稍後再試。';
+    message.value = 'Failed to load, please try again later.';
     messageType.value = 'error';
   }
 }
@@ -111,14 +111,14 @@ async function approve(id: number) {
   try {
     await api.post(`/reimbursements/${id}/approve`, { force: false });
     await fetchPending();
-    message.value = '報帳申請已核准！';
+    message.value = 'Reimbursement approved!';
     messageType.value = 'success';
     setTimeout(() => {
       message.value = null;
     }, 3000);
   } catch (err) {
     console.error('Failed to approve reimbursement', err);
-    message.value = '核准失敗，請稍後再試。';
+    message.value = 'Approval failed, please try again later.';
     messageType.value = 'error';
   }
 }
