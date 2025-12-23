@@ -7,13 +7,13 @@
           <span class="text-white text-2xl font-bold">C</span>
         </div>
         <h1 class="text-2xl font-bold text-white">ClubMaster</h1>
-        <p class="text-blue-100 text-sm mt-1">社團活動管理系統</p>
+        <p class="text-blue-100 text-sm mt-1">Club Activity Management System</p>
       </div>
 
       <!-- Form -->
       <form @submit.prevent="handleLogin" class="p-8 space-y-5">
         <div>
-          <label for="account" class="block text-xs font-semibold text-slate-500 uppercase tracking-wider mb-2">帳號</label>
+          <label for="account" class="block text-xs font-semibold text-slate-500 uppercase tracking-wider mb-2">Account</label>
           <div class="relative">
             <i data-lucide="user" class="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 w-5 h-5"></i>
             <input 
@@ -21,14 +21,14 @@
               id="account" 
               v-model="account" 
               required 
-              placeholder="請輸入您的帳號"
+              placeholder="Enter your account"
               class="w-full pl-11 pr-4 py-3 bg-slate-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none text-sm transition-all"
             />
           </div>
         </div>
 
         <div>
-          <label for="password" class="block text-xs font-semibold text-slate-500 uppercase tracking-wider mb-2">密碼</label>
+          <label for="password" class="block text-xs font-semibold text-slate-500 uppercase tracking-wider mb-2">Password</label>
           <div class="relative">
             <i data-lucide="lock" class="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 w-5 h-5"></i>
             <input 
@@ -36,7 +36,7 @@
               id="password" 
               v-model="password" 
               required 
-              placeholder="請輸入您的密碼"
+              placeholder="Enter your password"
               class="w-full pl-11 pr-4 py-3 bg-slate-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none text-sm transition-all"
             />
           </div>
@@ -52,7 +52,7 @@
             <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
             <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
           </svg>
-          <span>{{ loading ? '登入中...' : '登入' }}</span>
+          <span>{{ loading ? 'Logging in...' : 'Login' }}</span>
         </button>
 
         <Transition name="fade">
@@ -95,11 +95,11 @@ const handleLogin = async () => {
   } catch (err: any) {
     const errorMessage = err.response?.data?.error || '';
     const errorMap: Record<string, string> = {
-      'account not found': '帳號不存在，請確認您的帳號是否正確。',
-      'wrong password': '密碼錯誤，請重新輸入密碼。',
-      'Invalid request': '請求格式錯誤，請檢查輸入。',
+      'account not found': 'Account not found. Please verify your account credentials.',
+      'wrong password': 'Incorrect password. Please try again.',
+      'Invalid request': 'Invalid request. Please check your input.',
     };
-    error.value = errorMap[errorMessage] || '登入失敗，請檢查您的帳號密碼。';
+    error.value = errorMap[errorMessage] || 'Login failed. Please check your account and password.';
     loading.value = false;
     // Ensure icons are initialized after DOM update
     await nextTick();

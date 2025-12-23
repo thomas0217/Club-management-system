@@ -3,8 +3,8 @@
     <!-- Header -->
     <header class="bg-white border-b border-gray-200 px-8 py-5 flex items-center justify-between shadow-sm z-10 shrink-0">
       <div>
-        <h2 class="text-2xl font-bold text-slate-800">報帳管理</h2>
-        <p class="text-slate-500 text-sm mt-1">審核活動支出申請，追蹤預算執行狀況。</p>
+        <h2 class="text-2xl font-bold text-slate-800">Reimbursement Management</h2>
+        <p class="text-slate-500 text-sm mt-1">Review expense requests and track budget execution.</p>
       </div>
       <div class="flex items-center gap-4">
         <button class="relative p-2 text-slate-400 hover:text-slate-600 transition-colors">
@@ -13,11 +13,11 @@
         </button>
         <router-link to="/reimbursements/approvals" class="flex items-center gap-2 px-4 py-2 bg-white border border-gray-300 text-slate-600 rounded-lg font-medium hover:bg-gray-50 transition-colors">
           <i data-lucide="clipboard-check" class="w-4 h-4"></i>
-          待審核
+          Pending
         </router-link>
         <button @click="openModal()" class="flex items-center gap-2 px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg font-medium transition-colors shadow-sm">
           <i data-lucide="plus-circle" class="w-4 h-4"></i>
-          申請報帳
+          New Request
         </button>
       </div>
     </header>
@@ -31,8 +31,8 @@
             <i data-lucide="clock" class="w-6 h-6"></i>
           </div>
           <div>
-            <p class="text-sm font-medium text-slate-500">待審核申請</p>
-            <h3 class="text-2xl font-bold text-slate-800">{{ pendingCount }} <span class="text-sm font-normal text-slate-400">筆</span></h3>
+            <p class="text-sm font-medium text-slate-500">Pending Requests</p>
+            <h3 class="text-2xl font-bold text-slate-800">{{ pendingCount }} <span class="text-sm font-normal text-slate-400">items</span></h3>
           </div>
         </div>
         <div class="bg-white p-5 rounded-xl border border-gray-200 shadow-sm flex items-center gap-4">
@@ -40,7 +40,7 @@
             <i data-lucide="dollar-sign" class="w-6 h-6"></i>
           </div>
           <div>
-            <p class="text-sm font-medium text-slate-500">待審核總金額</p>
+            <p class="text-sm font-medium text-slate-500">Total Pending Amount</p>
             <h3 class="text-2xl font-bold text-slate-800">${{ totalPendingAmount.toLocaleString() }}</h3>
           </div>
         </div>
@@ -49,7 +49,7 @@
             <i data-lucide="check-circle-2" class="w-6 h-6"></i>
           </div>
           <div>
-            <p class="text-sm font-medium text-slate-500">已核准（未付款）</p>
+            <p class="text-sm font-medium text-slate-500">Approved (Unpaid)</p>
             <h3 class="text-2xl font-bold text-slate-800">${{ totalApprovedUnpaidAmount.toLocaleString() }}</h3>
           </div>
         </div>
@@ -63,19 +63,19 @@
             <input 
               v-model="searchQuery" 
               type="text" 
-              placeholder="搜尋申請項目、申請人..." 
+              placeholder="Search items, applicants..." 
               class="pl-9 pr-4 py-2 bg-white border border-gray-200 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none w-64 shadow-sm transition-all"
             >
           </div>
           <select v-model="statusFilter" class="px-4 py-2 bg-white border border-gray-200 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none text-slate-600 shadow-sm cursor-pointer hover:bg-gray-50">
-            <option value="">所有狀態</option>
-            <option value="Pending">待審核 (Pending)</option>
-            <option value="Approved">已核准 (Approved)</option>
-            <option value="Rejected">已退回 (Rejected)</option>
-            <option value="Paid">已付款 (Paid)</option>
+            <option value="">All Status</option>
+            <option value="Pending">Pending</option>
+            <option value="Approved">Approved</option>
+            <option value="Rejected">Rejected</option>
+            <option value="Paid">Paid</option>
           </select>
           <select v-model="typeFilter" class="px-4 py-2 bg-white border border-gray-200 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none text-slate-600 shadow-sm cursor-pointer hover:bg-gray-50">
-            <option value="">所有類別</option>
+            <option value="">All Categories</option>
             <option v-for="t in typeOptions" :key="t" :value="t">{{ t }}</option>
           </select>
         </div>
@@ -87,11 +87,11 @@
           <thead>
             <tr class="bg-gray-50 border-b border-gray-200 text-xs font-semibold text-slate-500 uppercase tracking-wider">
               <th class="px-6 py-4">ID</th>
-              <th class="px-6 py-4">申請人 / 組別</th>
-              <th class="px-6 py-4">項目說明</th>
-              <th class="px-6 py-4">金額</th>
-              <th class="px-6 py-4">狀態</th>
-              <th class="px-6 py-4 text-right">操作</th>
+              <th class="px-6 py-4">Applicant / Team</th>
+              <th class="px-6 py-4">Description</th>
+              <th class="px-6 py-4">Amount</th>
+              <th class="px-6 py-4">Status</th>
+              <th class="px-6 py-4 text-right">Actions</th>
             </tr>
           </thead>
           <tbody class="divide-y divide-gray-100">
@@ -123,10 +123,10 @@
               </td>
               <td class="px-6 py-4 text-right" @click.stop>
                 <div class="flex items-center justify-end gap-2">
-                  <button @click="openModal(r)" class="p-2 text-slate-400 hover:text-blue-600 hover:bg-blue-50 rounded-lg transition-colors" title="編輯">
+                  <button @click="openModal(r)" class="p-2 text-slate-400 hover:text-blue-600 hover:bg-blue-50 rounded-lg transition-colors" title="Edit">
                     <i data-lucide="edit-2" class="w-4 h-4"></i>
                   </button>
-                  <button @click="deleteReimbursement(r.id)" class="p-2 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-colors" title="刪除">
+                  <button @click="deleteReimbursement(r.id)" class="p-2 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-colors" title="Delete">
                     <i data-lucide="trash-2" class="w-4 h-4"></i>
                   </button>
                 </div>
@@ -136,7 +136,7 @@
               <td colspan="6" class="px-6 py-12 text-center text-slate-400">
                 <div class="flex flex-col items-center justify-center">
                   <i data-lucide="file-x" class="w-12 h-12 mb-3 text-slate-300"></i>
-                  <p>沒有找到符合條件的申請紀錄。</p>
+                  <p>No matching records found.</p>
                 </div>
               </td>
             </tr>
@@ -149,19 +149,19 @@
         <div class="bg-white p-5 rounded-xl border border-gray-200 shadow-sm">
           <h3 class="font-bold text-slate-800 mb-4 flex items-center gap-2">
             <i data-lucide="pie-chart" class="w-5 h-5 text-blue-500"></i>
-            金額摘要
+            Financial Summary
           </h3>
           <div class="space-y-3">
             <div class="flex justify-between items-center">
-              <span class="text-sm text-slate-500">已付款總額</span>
+              <span class="text-sm text-slate-500">Total Paid</span>
               <span class="font-bold text-slate-800">${{ totalPaidAmount.toLocaleString() }}</span>
             </div>
             <div class="flex justify-between items-center">
-              <span class="text-sm text-slate-500">已核准（未付款）</span>
+              <span class="text-sm text-slate-500">Approved (Unpaid)</span>
               <span class="font-bold text-slate-800">${{ totalApprovedUnpaidAmount.toLocaleString() }}</span>
             </div>
             <div class="flex justify-between items-center">
-              <span class="text-sm text-slate-500">待審核金額</span>
+              <span class="text-sm text-slate-500">Pending Amount</span>
               <span class="font-bold text-slate-800">${{ totalPendingAmount.toLocaleString() }}</span>
             </div>
           </div>
@@ -169,19 +169,19 @@
         <div class="bg-white p-5 rounded-xl border border-gray-200 shadow-sm">
           <h3 class="font-bold text-slate-800 mb-4 flex items-center gap-2">
             <i data-lucide="bar-chart-3" class="w-5 h-5 text-emerald-500"></i>
-            數量統計
+            Quantity Statistics
           </h3>
           <div class="space-y-3">
             <div class="flex justify-between items-center">
-              <span class="text-sm text-slate-500">已付款筆數</span>
+              <span class="text-sm text-slate-500">Paid Count</span>
               <span class="font-bold text-slate-800">{{ paidCount }}</span>
             </div>
             <div class="flex justify-between items-center">
-              <span class="text-sm text-slate-500">已核准（未付款）</span>
+              <span class="text-sm text-slate-500">Approved (Unpaid)</span>
               <span class="font-bold text-slate-800">{{ approvedUnpaidCount }}</span>
             </div>
             <div class="flex justify-between items-center">
-              <span class="text-sm text-slate-500">待審核筆數</span>
+              <span class="text-sm text-slate-500">Pending Count</span>
               <span class="font-bold text-slate-800">{{ pendingCount }}</span>
             </div>
           </div>
@@ -194,63 +194,63 @@
       <div v-if="showModal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 flex items-center justify-center p-4">
         <div class="bg-white rounded-xl shadow-2xl w-full max-w-md overflow-hidden" @click.stop>
           <div class="px-6 py-4 border-b border-gray-100 flex justify-between items-center bg-gray-50">
-            <h3 class="font-bold text-lg text-slate-800">{{ isEditing ? '編輯報帳申請' : '新增報帳申請' }}</h3>
+            <h3 class="font-bold text-lg text-slate-800">{{ isEditing ? 'Edit Reimbursement' : 'New Reimbursement' }}</h3>
             <button @click="closeModal" class="text-slate-400 hover:text-slate-600 transition-colors">
               <i data-lucide="x" class="w-5 h-5"></i>
             </button>
           </div>
           <form @submit.prevent="saveReimbursement" class="p-6 space-y-4">
             <div>
-              <label class="block text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1.5">項目標題</label>
-              <input v-model="form.content" type="text" placeholder="例如：迎新活動餐費" required class="w-full px-4 py-2 bg-slate-50 border border-gray-200 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none text-sm">
+              <label class="block text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1.5">Subject</label>
+              <input v-model="form.content" type="text" placeholder="e.g., Orientation Food Expense" required class="w-full px-4 py-2 bg-slate-50 border border-gray-200 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none text-sm">
             </div>
             <div class="grid grid-cols-2 gap-4">
               <div>
-                <label class="block text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1.5">金額</label>
+                <label class="block text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1.5">Amount</label>
                 <div class="relative">
                   <span class="absolute left-3 top-1/2 -translate-y-1/2 text-slate-500">$</span>
                   <input v-model.number="form.amount" type="number" required min="0" step="0.01" class="w-full pl-7 pr-4 py-2 bg-slate-50 border border-gray-200 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none text-sm">
                 </div>
               </div>
               <div>
-                <label class="block text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1.5">類別</label>
+                <label class="block text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1.5">Category</label>
                 <select v-model="form.reim_type" required class="w-full px-4 py-2 bg-slate-50 border border-gray-200 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none text-sm">
-                  <option value="" disabled>選擇類別</option>
+                  <option value="" disabled>Select Category</option>
                   <option v-for="t in typeOptions" :key="t" :value="t">{{ t }}</option>
                 </select>
               </div>
             </div>
             <div>
-              <label class="block text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1.5">用途說明</label>
+              <label class="block text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1.5">Purpose Description</label>
               <textarea v-model="form.purpose" rows="2" class="w-full px-4 py-2 bg-slate-50 border border-gray-200 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none text-sm"></textarea>
             </div>
             <div class="grid grid-cols-2 gap-4">
               <div>
-                <label class="block text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1.5">活動</label>
+                <label class="block text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1.5">Event</label>
                 <select v-model="form.event_id" @change="filterTeams" class="w-full px-4 py-2 bg-slate-50 border border-gray-200 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none text-sm">
-                  <option :value="0">無</option>
+                  <option :value="0">None</option>
                   <option v-for="event in events" :key="event.id" :value="event.id">{{ event.name }}</option>
                 </select>
               </div>
               <div>
-                <label class="block text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1.5">組別</label>
+                <label class="block text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1.5">Team</label>
                 <select v-model="form.team_id" class="w-full px-4 py-2 bg-slate-50 border border-gray-200 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none text-sm">
-                  <option :value="0">無</option>
+                  <option :value="0">None</option>
                   <option v-for="team in filteredTeams" :key="team.id" :value="team.id">{{ team.name }}</option>
                 </select>
               </div>
             </div>
             <div>
-              <label class="block text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1.5">狀態</label>
+              <label class="block text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1.5">Status</label>
               <select v-model="form.status" required class="w-full px-4 py-2 bg-slate-50 border border-gray-200 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none text-sm">
-                <option value="Pending">待審核</option>
-                <option value="Approved">已核准</option>
-                <option value="Rejected">已退回</option>
-                <option value="Paid">已付款</option>
+                <option value="Pending">Pending</option>
+                <option value="Approved">Approved</option>
+                <option value="Rejected">Rejected</option>
+                <option value="Paid">Paid</option>
               </select>
             </div>
             <button type="submit" class="w-full py-2.5 bg-blue-600 text-white rounded-lg font-medium hover:bg-blue-700 shadow-sm transition-colors mt-2">
-              送出申請
+              Submit Request
             </button>
           </form>
         </div>
@@ -406,10 +406,10 @@ function statusDotClass(status: string) {
 
 function statusText(status: string) {
   switch(status) {
-    case 'Pending': return '待審核';
-    case 'Approved': return '已核准';
-    case 'Rejected': return '已退回';
-    case 'Paid': return '已付款';
+    case 'Pending': return 'Pending';
+    case 'Approved': return 'Approved';
+    case 'Rejected': return 'Rejected';
+    case 'Paid': return 'Paid';
     default: return status;
   }
 }
@@ -476,7 +476,7 @@ async function saveReimbursement() {
 }
 
 async function deleteReimbursement(id: number) {
-  if (!confirm('確定要刪除這筆報帳紀錄嗎？')) return;
+  if (!confirm('Are you sure you want to delete this reimbursement record?')) return;
   
   try {
     await api.delete(`/reimbursements/${id}`);

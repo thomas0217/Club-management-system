@@ -16,7 +16,7 @@
         :class="$route.path === '/' ? 'bg-blue-50 text-blue-600' : 'text-slate-500 hover:bg-slate-50 hover:text-blue-600'"
       >
         <i data-lucide="layout-dashboard" class="w-5 h-5"></i>
-        <span class="font-medium">儀表板</span>
+        <span class="font-medium">Dashboard</span>
       </router-link>
 
       <router-link 
@@ -26,7 +26,7 @@
         :class="$route.path === '/users' ? 'bg-blue-50 text-blue-600' : 'text-slate-500 hover:bg-slate-50 hover:text-blue-600'"
       >
         <i data-lucide="users" class="w-5 h-5"></i>
-        <span class="font-medium">使用者管理</span>
+        <span class="font-medium">User Management</span>
       </router-link>
 
       <router-link 
@@ -35,7 +35,7 @@
         :class="$route.path.startsWith('/events') ? 'bg-blue-50 text-blue-600' : 'text-slate-500 hover:bg-slate-50 hover:text-blue-600'"
       >
         <i data-lucide="calendar" class="w-5 h-5"></i>
-        <span class="font-medium">活動管理</span>
+        <span class="font-medium">Event Management</span>
       </router-link>
 
       <router-link 
@@ -44,15 +44,15 @@
         :class="$route.path.startsWith('/reimbursements') ? 'bg-blue-50 text-blue-600' : 'text-slate-500 hover:bg-slate-50 hover:text-blue-600'"
       >
         <i data-lucide="receipt" class="w-5 h-5"></i>
-        <span class="font-medium">報帳管理</span>
+        <span class="font-medium">Reimbursement</span>
       </router-link>
 
-      <!-- Settings Section -->
+        <!-- Settings Section -->
       <div class="pt-4 mt-4 border-t border-gray-100">
-        <p class="px-4 text-xs font-semibold text-slate-400 uppercase tracking-wider mb-2">設定</p>
+        <p class="px-4 text-xs font-semibold text-slate-400 uppercase tracking-wider mb-2">Settings</p>
         <a href="#" class="flex items-center gap-3 px-4 py-3 text-slate-500 hover:bg-slate-50 hover:text-blue-600 rounded-lg transition-colors">
           <i data-lucide="settings" class="w-5 h-5"></i>
-          <span class="font-medium">系統設定</span>
+          <span class="font-medium">System Settings</span>
         </a>
       </div>
     </nav>
@@ -73,7 +73,7 @@
         class="w-full py-2 px-4 bg-white border border-gray-300 text-slate-600 rounded-lg font-medium hover:bg-gray-50 transition-colors flex items-center justify-center gap-2"
       >
         <i data-lucide="log-out" class="w-4 h-4"></i>
-        登出
+        Logout
       </button>
     </div>
   </aside>

@@ -3,8 +3,8 @@
     <!-- Header -->
     <header class="bg-white border-b border-gray-200 px-8 py-5 flex items-center justify-between shadow-sm z-10 shrink-0">
       <div>
-        <h2 class="text-2xl font-bold text-slate-800">使用者管理</h2>
-        <p class="text-slate-500 text-sm mt-1">管理系統成員、分配角色與權限設定。</p>
+        <h2 class="text-2xl font-bold text-slate-800">User Management</h2>
+        <p class="text-slate-500 text-sm mt-1">Manage system members, roles, and permissions.</p>
       </div>
       <div class="flex items-center gap-4">
         <button class="relative p-2 text-slate-400 hover:text-slate-600 transition-colors">
@@ -13,7 +13,7 @@
         </button>
         <button @click="openModal()" class="flex items-center gap-2 px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg font-medium transition-colors shadow-sm">
           <i data-lucide="user-plus" class="w-4 h-4"></i>
-          新增使用者
+          Add User
         </button>
       </div>
     </header>
@@ -28,12 +28,12 @@
             <input 
               v-model="searchQuery" 
               type="text" 
-              placeholder="搜尋姓名、帳號..." 
+              placeholder="Search name, account..." 
               class="pl-9 pr-4 py-2 bg-white border border-gray-200 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none w-64 shadow-sm transition-all"
             >
           </div>
           <select v-model="roleFilter" class="px-4 py-2 bg-white border border-gray-200 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none text-slate-600 shadow-sm cursor-pointer hover:bg-gray-50">
-            <option value="">所有角色</option>
+            <option value="">All Roles</option>
             <option v-for="role in roles" :key="role.id" :value="role.id">
               {{ role.name }}
             </option>
@@ -41,7 +41,7 @@
         </div>
         
         <div class="flex items-center gap-4 text-sm text-slate-500">
-          <span>顯示 <strong class="text-slate-800">{{ filteredUsers.length }}</strong> 位使用者</span>
+          <span>Showing <strong class="text-slate-800">{{ filteredUsers.length }}</strong> users</span>
         </div>
       </div>
 
@@ -51,10 +51,10 @@
           <thead>
             <tr class="bg-gray-50 border-b border-gray-200 text-xs font-semibold text-slate-500 uppercase tracking-wider">
               <th class="px-6 py-4">ID</th>
-              <th class="px-6 py-4">使用者資訊</th>
-              <th class="px-6 py-4">學校</th>
-              <th class="px-6 py-4">角色</th>
-              <th class="px-6 py-4 text-right">操作</th>
+              <th class="px-6 py-4">User Info</th>
+              <th class="px-6 py-4">School</th>
+              <th class="px-6 py-4">Role</th>
+              <th class="px-6 py-4 text-right">Actions</th>
             </tr>
           </thead>
           <tbody class="divide-y divide-gray-100">
@@ -79,7 +79,7 @@
               </td>
               <td class="px-6 py-4 text-right">
                 <div class="flex items-center justify-end gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
-                  <button @click="openModal(u)" class="p-2 text-slate-400 hover:text-blue-600 hover:bg-blue-50 rounded-lg transition-colors" title="編輯">
+                  <button @click="openModal(u)" class="p-2 text-slate-400 hover:text-blue-600 hover:bg-blue-50 rounded-lg transition-colors" title="Edit">
                     <i data-lucide="edit-2" class="w-4 h-4"></i>
                   </button>
                 </div>
@@ -89,7 +89,7 @@
               <td colspan="5" class="px-6 py-12 text-center text-slate-400">
                 <div class="flex flex-col items-center justify-center">
                   <i data-lucide="search-x" class="w-12 h-12 mb-3 text-slate-300"></i>
-                  <p>沒有找到符合條件的使用者。</p>
+                  <p>No matching users found.</p>
                 </div>
               </td>
             </tr>
@@ -103,7 +103,7 @@
       <div v-if="showModal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 flex items-center justify-center p-4">
         <div class="bg-white rounded-xl shadow-2xl w-full max-w-md overflow-hidden transform transition-all" @click.stop>
           <div class="px-6 py-4 border-b border-gray-100 flex justify-between items-center bg-gray-50">
-            <h3 class="font-bold text-lg text-slate-800">{{ isEditing ? '編輯使用者' : '新增使用者' }}</h3>
+            <h3 class="font-bold text-lg text-slate-800">{{ isEditing ? 'Edit User' : 'Add User' }}</h3>
             <button @click="closeModal" class="text-slate-400 hover:text-slate-600 transition-colors">
               <i data-lucide="x" class="w-5 h-5"></i>
             </button>
@@ -111,27 +111,27 @@
           
           <form @submit.prevent="saveUser" class="p-6 space-y-4">
             <div>
-              <label class="block text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1.5">姓名</label>
+              <label class="block text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1.5">Name</label>
               <input v-model="form.name" type="text" required class="w-full px-4 py-2 bg-slate-50 border border-gray-200 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none text-sm transition-all">
             </div>
 
             <div>
-              <label class="block text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1.5">帳號</label>
+              <label class="block text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1.5">Account</label>
               <input v-model="form.account" type="text" required class="w-full px-4 py-2 bg-slate-50 border border-gray-200 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none text-sm transition-all">
             </div>
 
             <div>
-              <label class="block text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1.5">密碼</label>
-              <input v-model="form.password" type="password" :placeholder="isEditing ? '留空則不變更' : ''" :required="!isEditing" class="w-full px-4 py-2 bg-slate-50 border border-gray-200 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none text-sm transition-all">
+              <label class="block text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1.5">Password</label>
+              <input v-model="form.password" type="password" :placeholder="isEditing ? 'Leave blank to keep unchanged' : ''" :required="!isEditing" class="w-full px-4 py-2 bg-slate-50 border border-gray-200 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none text-sm transition-all">
             </div>
 
             <div class="grid grid-cols-2 gap-4">
               <div>
-                <label class="block text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1.5">學校</label>
+                <label class="block text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1.5">School</label>
                 <input v-model="form.school" class="w-full px-4 py-2 bg-slate-50 border border-gray-200 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none text-sm transition-all">
               </div>
               <div>
-                <label class="block text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1.5">角色</label>
+                <label class="block text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1.5">Role</label>
                 <select v-model="form.role_id" required class="w-full px-4 py-2 bg-slate-50 border border-gray-200 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none text-sm cursor-pointer">
                   <option v-for="role in roles" :key="role.id" :value="role.id">
                     {{ role.name }}
@@ -141,19 +141,19 @@
             </div>
 
             <div>
-              <label class="block text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1.5">職稱</label>
+              <label class="block text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1.5">Title</label>
               <input v-model="form.leader_title" class="w-full px-4 py-2 bg-slate-50 border border-gray-200 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none text-sm transition-all">
             </div>
 
             <div>
-              <label class="block text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1.5">銀行帳號</label>
+              <label class="block text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1.5">Bank Account</label>
               <input v-model="form.bank_account" class="w-full px-4 py-2 bg-slate-50 border border-gray-200 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none text-sm transition-all">
             </div>
 
             <div class="pt-4 flex gap-3">
-              <button type="button" @click="closeModal" class="flex-1 py-2.5 bg-white border border-gray-300 text-slate-600 rounded-lg font-medium hover:bg-gray-50 transition-colors">取消</button>
+              <button type="button" @click="closeModal" class="flex-1 py-2.5 bg-white border border-gray-300 text-slate-600 rounded-lg font-medium hover:bg-gray-50 transition-colors">Cancel</button>
               <button type="submit" class="flex-1 py-2.5 bg-blue-600 text-white rounded-lg font-medium hover:bg-blue-700 shadow-sm transition-colors">
-                {{ isEditing ? '儲存變更' : '建立帳號' }}
+                {{ isEditing ? 'Save Changes' : 'Create Account' }}
               </button>
             </div>
           </form>
