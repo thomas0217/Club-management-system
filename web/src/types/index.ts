@@ -65,6 +65,9 @@ export interface Reimbursement {
   event_id: number;
   event?: Event;
   receipts?: Receipt[];
+  isArchived?: boolean;
+  archivedAt?: string | null;
+
 }
 
 export interface Transaction {

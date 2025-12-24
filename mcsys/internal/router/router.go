@@ -133,6 +133,8 @@ func SetupRouter(db *gorm.DB, cfg *config.Config) *gin.Engine {
 		api.PUT("/reimbursements/:id", middlewares.RBACMiddleware(db, "reimbursements", "update"), reimbursementCtrl.Update)
 		api.POST("/reimbursements/:id/approve", middlewares.RBACMiddleware(db, "reimbursements", "update"), reimbursementCtrl.Approve)
 		api.DELETE("/reimbursements/:id", middlewares.RBACMiddleware(db, "reimbursements", "delete"), reimbursementCtrl.Delete)
+		api.POST("/reimbursements/:id/archive", middlewares.RBACMiddleware(db, "reimbursements", "update"), reimbursementCtrl.Archive)
+		api.POST("/reimbursements/:id/unarchive", middlewares.RBACMiddleware(db, "reimbursements", "update"), reimbursementCtrl.Unarchive) // 可選
 
 		// Receipts
 		api.POST("/receipts", middlewares.RBACMiddleware(db, "receipts", "create"), receiptCtrl.Create)

@@ -22,4 +22,7 @@ type Reimbursement struct {
 	Event   Event `gorm:"foreignKey:EventID" json:"event"`
 
 	Receipts []Receipt `json:"receipts" gorm:"foreignKey:ReimID"`
+
+	IsArchived bool       `json:"isArchived" gorm:"column:is_archived;default:false"`
+	ArchivedAt *time.Time `json:"archivedAt" gorm:"column:archived_at"`
 }

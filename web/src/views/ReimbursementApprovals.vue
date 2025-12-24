@@ -33,6 +33,7 @@
           {{ message }}
         </div>
       </Transition>
+    </template>
 
       <!-- Pending Count Badge -->
       <div class="mb-6 flex items-center gap-3">
