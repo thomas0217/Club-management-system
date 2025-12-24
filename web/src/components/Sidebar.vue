@@ -62,18 +62,7 @@
         <span class="font-medium">Reimbursement</span>
       </router-link>
 
-      <!-- NEW -->
-      <router-link
-        v-if="authStore.isAdmin"
-        to="/reimbursements/archive"
-        class="nav-item flex items-center gap-3 px-4 py-3 rounded-lg transition-colors"
-        :class="$route.path === '/reimbursements/archive'
-          ? 'bg-blue-50 text-blue-600'
-          : 'text-slate-500 hover:bg-slate-50 hover:text-blue-600'"
-      >
-        <i data-lucide="archive" class="w-5 h-5"></i>
-        <span class="font-medium">Reimbursement Archive</span>
-      </router-link>
+      
 
       <router-link 
         to="/transactions" 

@@ -16,7 +16,7 @@
           Pending
         </router-link>
 
-        <!-- ✅ NEW: 管理員快速進 Archive（可選，你也可以不要） -->
+        <!-- NEW -->
         <router-link
           v-if="authStore.isAdmin"
           to="/reimbursements/archive"
@@ -156,8 +156,7 @@
                 <td class="px-6 py-4 text-right" @click.stop>
                   <div class="flex items-center justify-end gap-2">
 
-                    <!-- ✅ CHANGED: 如果未來後端會回 isArchived，封存資料就不給編輯（保險） -->
-                    <!-- ❌ OLD:
+                    <!--OLD:
                     <button @click="openModal(r)" class="p-2 text-slate-400 hover:text-blue-600 hover:bg-blue-50 rounded-lg transition-colors" title="Edit">
                       <i data-lucide="edit-2" class="w-4 h-4"></i>
                     </button>
@@ -341,6 +340,7 @@ import api from '../api/axios';
 import type { Reimbursement, Event, Team } from '../types';
 import { useAuthStore } from '../stores/auth';
 import { useLucideIcons } from '../composables/useLucideIcons';
+import Swal from 'sweetalert2'
 
 useLucideIcons();
 
@@ -369,16 +369,16 @@ const form = ref({
 
 const isEditing = computed(() => !!editingId.value);
 
-// ✅ NEW: 只顯示未封存資料（這頁是「管理活躍資料」）
+// NEW
 const activeReimbursements = computed(() =>
   reimbursements.value.filter(r => !(r as any).isArchived)
 );
 
 // Computed filters
 const filteredItems = computed(() => {
-  // ❌ OLD:
+  // OLD:
   // return reimbursements.value.filter(item => {
-  // ✅ NEW:
+  // NEW:
   return activeReimbursements.value.filter(item => {
     const matchesSearch = item.content?.toLowerCase().includes(searchQuery.value.toLowerCase()) ||
                           item.adder?.name?.toLowerCase().includes(searchQuery.value.toLowerCase());
@@ -388,7 +388,7 @@ const filteredItems = computed(() => {
   });
 });
 
-// Summaries（統計也只算未封存，避免封存資料干擾）
+// Summaries只算未封存
 const totalPaidAmount = computed(() =>
   activeReimbursements.value
     .filter(r => r.status === 'Paid')
@@ -504,15 +504,25 @@ function statusText(status: string) {
   }
 }
 
-function openModal(reim?: Reimbursement) {
-  // ✅ NEW: 防止封存資料被打開編輯（保險）
+async function openModal(reim?: Reimbursement) {
   if (reim && (reim as any).isArchived) {
-    alert('This record is archived and cannot be edited.');
-    return;
+    await Swal.fire({
+      title: 'Archived',
+      text: 'This record is archived and cannot be edited.',
+      icon: 'info',
+      confirmButtonText: 'OK',
+      buttonsStyling: false,
+      customClass: {
+        popup: 'rounded-2xl shadow-2xl',
+        confirmButton:
+          'px-6 py-3 rounded-xl bg-blue-600 text-white font-semibold hover:bg-blue-700',
+      },
+    })
+    return
   }
 
   if (reim) {
-    editingId.value = reim.id;
+    editingId.value = reim.id
     form.value = {
       content: reim.content,
       amount: reim.amount,
@@ -521,9 +531,9 @@ function openModal(reim?: Reimbursement) {
       status: reim.status,
       event_id: reim.event_id || 0,
       team_id: reim.team_id || 0,
-    };
+    }
   } else {
-    editingId.value = null;
+    editingId.value = null
     form.value = {
       content: '',
       amount: 0,
@@ -532,10 +542,14 @@ function openModal(reim?: Reimbursement) {
       status: 'Pending',
       event_id: 0,
       team_id: 0,
-    };
+    }
   }
-  showModal.value = true;
+  showModal.value = true
 }
+
+
+
+  
 
 function closeModal() {
   showModal.value = false;
@@ -571,9 +585,36 @@ async function saveReimbursement() {
   }
 }
 
-async function deleteReimbursement(id: number) {
-  if (!confirm('Are you sure you want to delete this reimbursement record?')) return;
+async function confirmDanger(title: string, text: string, confirmText: string) {
+  const res = await Swal.fire({
+    title,
+    text,
+    icon: 'warning',
+    showCancelButton: true,
+    confirmButtonText: confirmText,
+    cancelButtonText: 'Cancel',
+    reverseButtons: true,
+    buttonsStyling: false,
+    customClass: {
+      popup: 'rounded-2xl shadow-2xl',
+      confirmButton:
+        'px-6 py-3 rounded-xl bg-red-600 text-white font-semibold hover:bg-red-700',
+      cancelButton:
+        'px-6 py-3 rounded-xl border border-gray-300 text-gray-700 font-semibold hover:bg-gray-50 mr-3',
+    },
+  })
+  return res.isConfirmed
+}
 
+
+async function deleteReimbursement(id: number) {
+  /*if (!confirm('Are you sure you want to delete this reimbursement record?')) return;*/
+  const ok = await confirmDanger(
+  'Delete this reimbursement?',
+  'This action cannot be undone.',
+  'Confirm Delete'
+  )
+  if (!ok) return
   try {
     await api.delete(`/reimbursements/${id}`);
     await fetchReimbursements();
@@ -583,18 +624,48 @@ async function deleteReimbursement(id: number) {
   }
 }
 
-// ✅ NEW: Archive function（只有 Admin 按鈕才會呼叫到）
+
 async function archiveReimbursement(id: number) {
-  if (!confirm('Archive this reimbursement? Archived records cannot be edited.')) return;
+  const ok = await confirmDanger(
+    'Archive this reimbursement?',
+    'Archived records cannot be edited.',
+    'Confirm Archive'
+  )
+  if (!ok) return
 
   try {
-    await api.post(`/reimbursements/${id}/archive`);
-    await fetchReimbursements();
+    await api.post(`/reimbursements/${id}/archive`)
+    await fetchReimbursements()
+
+    await Swal.fire({
+      title: 'Archived!',
+      text: 'The reimbursement has been archived.',
+      icon: 'success',
+      confirmButtonText: 'OK',
+      buttonsStyling: false,
+      customClass: {
+        popup: 'rounded-2xl shadow-2xl',
+        confirmButton:
+          'px-6 py-3 rounded-xl bg-emerald-600 text-white font-semibold hover:bg-emerald-700',
+      },
+    })
   } catch (err) {
-    console.error('Failed to archive reimbursement', err);
-    alert('Failed to archive reimbursement');
+    console.error('Failed to archive reimbursement', err)
+    await Swal.fire({
+      title: 'Error',
+      text: 'Failed to archive reimbursement.',
+      icon: 'error',
+      confirmButtonText: 'OK',
+      buttonsStyling: false,
+      customClass: {
+        popup: 'rounded-2xl shadow-2xl',
+        confirmButton:
+          'px-6 py-3 rounded-xl bg-blue-600 text-white font-semibold hover:bg-blue-700',
+      },
+    })
   }
 }
+
 </script>
 
 <style scoped>
