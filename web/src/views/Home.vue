@@ -120,18 +120,6 @@
               <input v-model="profileForm.name" type="text" required class="w-full px-4 py-2 bg-slate-50 border border-gray-200 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none text-sm">
             </div>
             <div>
-              <label class="block text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1.5">School</label>
-              <input v-model="profileForm.school" type="text" class="w-full px-4 py-2 bg-slate-50 border border-gray-200 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none text-sm">
-            </div>
-            <div>
-              <label class="block text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1.5">Leader Title</label>
-              <input v-model="profileForm.leader_title" type="text" class="w-full px-4 py-2 bg-slate-50 border border-gray-200 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none text-sm" placeholder="e.g., President">
-            </div>
-            <div>
-              <label class="block text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1.5">Bank Account</label>
-              <input v-model="profileForm.bank_account" type="text" class="w-full px-4 py-2 bg-slate-50 border border-gray-200 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none text-sm" placeholder="e.g., 0123456789">
-            </div>
-            <div>
               <label class="block text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1.5">New Password</label>
               <input v-model="profileForm.password" type="password" placeholder="Leave blank to keep current" class="w-full px-4 py-2 bg-slate-50 border border-gray-200 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none text-sm">
               <p class="text-xs text-slate-400 mt-1">Optional — leave empty to keep existing password.</p>
@@ -173,18 +161,12 @@ const savingProfile = ref(false);
 const successMessage = ref('');
 const profileForm = ref({
   name: authStore.user?.name || '',
-  school: authStore.user?.school || '',
-  leader_title: authStore.user?.leader_title || '',
-  bank_account: authStore.user?.bank_account || '',
   password: ''
 });
 
 function openProfileModal() {
   profileForm.value = {
     name: authStore.user?.name || '',
-    school: authStore.user?.school || '',
-    leader_title: authStore.user?.leader_title || '',
-    bank_account: authStore.user?.bank_account || '',
     password: ''
   };
   showProfileModal.value = true;
@@ -200,9 +182,6 @@ async function saveProfile() {
   try {
     const payload: Record<string, string> = {
       name: profileForm.value.name.trim(),
-      school: profileForm.value.school || '',
-      leader_title: profileForm.value.leader_title || '',
-      bank_account: profileForm.value.bank_account || '',
     };
     if (profileForm.value.password) {
       payload.password = profileForm.value.password;
