@@ -101,6 +101,7 @@ func SetupRouter(db *gorm.DB, cfg *config.Config) *gin.Engine {
 		api.POST("/teams", middlewares.RBACMiddleware(db, "teams", "create"), teamCtrl.Create)
 		api.GET("/teams", middlewares.RBACMiddleware(db, "teams", "read"), teamCtrl.GetAll)
 		api.GET("/teams/:id", middlewares.RBACMiddleware(db, "teams", "read"), teamCtrl.GetByID)
+		api.GET("/teams/:id/budget-status", middlewares.RBACMiddleware(db, "teams", "read"), teamCtrl.GetBudgetStatus)
 		api.PUT("/teams/:id", middlewares.RBACMiddleware(db, "teams", "update"), teamCtrl.Update)
 		api.DELETE("/teams/:id", middlewares.RBACMiddleware(db, "teams", "delete"), teamCtrl.Delete)
 

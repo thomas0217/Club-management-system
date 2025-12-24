@@ -230,18 +230,23 @@
             </h3>
             <div class="p-4 bg-slate-50 rounded-xl border border-gray-100">
               <div class="flex justify-between items-end mb-2">
-                <span class="text-xs text-slate-500 font-medium">Total Budget Allocation</span>
-                <span class="text-lg font-bold text-slate-800">${{ totalBudget.toLocaleString() }}</span>
+                <span class="text-xs text-slate-500 font-medium">Total Usage</span>
+                <div class="text-right">
+                  <span class="text-lg font-bold" :class="totalUsagePercent > 100 ? 'text-red-600' : 'text-slate-800'">
+                    ${{ totalSpent.toLocaleString() }} / ${{ totalBudget.toLocaleString() }}
+                  </span>
+                </div>
               </div>
-              <div class="w-full bg-gray-200 rounded-full h-2 mb-2 overflow-hidden flex">
-                <template v-for="(team, teamIdx) in form.teams" :key="team.id || teamIdx">
-                  <div 
-                    :class="getTeamColorBg(teamIdx)"
-                    class="h-2"
-                    :style="{ width: totalBudget > 0 ? ((team.budget || 0) / totalBudget * 100) + '%' : '0%' }"
-                  ></div>
-                </template>
+              
+              <!-- Progress bar showing overall usage -->
+              <div class="w-full bg-gray-200 rounded-full h-2 mb-3 overflow-hidden">
+                <div 
+                  :class="totalUsagePercent > 100 ? 'bg-red-500' : totalUsagePercent > 80 ? 'bg-orange-500' : 'bg-blue-500'"
+                  class="h-2 rounded-full transition-all duration-300"
+                  :style="{ width: Math.min(totalUsagePercent, 100) + '%' }"
+                ></div>
               </div>
+              
               <div class="flex justify-between text-[10px] text-slate-400">
                 <span>{{ form.teams.length }} Teams</span>
                 <span>{{ allEventMembers.length }} Members</span>
@@ -325,11 +330,32 @@
                   <div class="bg-slate-50 rounded-lg p-3 mb-4 border border-slate-100">
                     <div class="flex justify-between items-center mb-1">
                       <span class="text-xs text-slate-500 font-medium">Budget</span>
-                      <span class="text-sm font-bold text-slate-800">${{ (team.budget || 0).toLocaleString() }}</span>
+                      <div class="text-right">
+                        <span class="text-sm font-bold text-slate-800">
+                          ${{ (team.budget_status?.total_spent || 0).toLocaleString() }} / 
+                          ${{ (team.budget || 0).toLocaleString() }}
+                        </span>
+                      </div>
                     </div>
-                    <div class="w-full bg-gray-200 rounded-full h-1.5 mb-2">
-                      <div :class="`h-1.5 rounded-full ${getTeamColorBg(index)}`" style="width: 60%"></div>
+                    
+                    <!-- Progress bar with gray track background -->
+                    <div class="w-full bg-gray-200 rounded-full h-2 mb-2 overflow-hidden">
+                      <div 
+                        :class="getTeamProgressBarClass(team, index)" 
+                        class="h-2 rounded-full transition-all duration-300"
+                        :style="{ width: getTeamUsagePercent(team) + '%' }"
+                      >
+                      </div>
                     </div>
+                    
+                    <!-- Warning indicator for over-budget -->
+                    <div v-if="getTeamBudgetStatus(team) === 'danger'" class="flex items-center gap-1 text-xs text-red-600 font-medium mt-1 mb-2">
+                      <svg class="w-3 h-3" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+                      </svg>
+                      Over Budget!
+                    </div>
+                    
                     <div class="relative">
                       <span class="absolute left-2 top-1/2 -translate-y-1/2 text-slate-500 text-sm">$</span>
                       <input type="number" v-model.number="team.budget" min="0" class="w-full pl-6 pr-2 py-1.5 bg-white border border-gray-200 rounded text-sm font-bold text-slate-800 focus:ring-2 focus:ring-blue-500 outline-none">
@@ -691,7 +717,41 @@ const availableUsersToAdd = computed(() => {
   return users.value.filter(u => !eventMemberIds.has(u.id));
 });
 
+// Budget usage calculations
+const totalSpent = computed(() => {
+  return form.value.teams.reduce((sum, t) => 
+    sum + (t.budget_status?.total_spent || 0), 0
+  );
+});
+
+const totalUsagePercent = computed(() => {
+  if (!totalBudget.value || totalBudget.value === 0) return 0;
+  return (totalSpent.value / totalBudget.value) * 100;
+});
+
 // Helper functions
+
+function getTeamUsagePercent(team: TeamForm): number {
+  if (!team.budget || team.budget === 0) return 0;
+  const spent = team.budget_status?.total_spent || 0;
+  return Math.min((spent / team.budget) * 100, 100);
+}
+
+function getTeamBudgetStatus(team: TeamForm): 'normal' | 'warning' | 'danger' {
+  const percent = getTeamUsagePercent(team);
+  if (percent > 100) return 'danger';  // Over budget
+  if (percent > 80) return 'warning';  // Near limit
+  return 'normal';
+}
+
+function getTeamProgressBarClass(team: TeamForm, index: number): string {
+  const status = getTeamBudgetStatus(team);
+  switch(status) {
+    case 'danger': return 'bg-red-500';
+    case 'warning': return 'bg-orange-500';
+    default: return getTeamColorBg(index);  // Use team color
+  }
+}
 
 
 function getTeamColorBg(index: number): string {
@@ -861,11 +921,37 @@ function saveTeamFromModal() {
 
 
 
-function openEditPanel(event: Event) {
+async function fetchTeamBudgetStatus(teamId: number) {
+  try {
+    const res = await api.get(`/teams/${teamId}/budget-status`);
+    return res.data;
+  } catch (err) {
+    console.error(`Failed to fetch budget status for team ${teamId}`, err);
+    return null;
+  }
+}
+
+async function openEditPanel(event: Event) {
   openModal(event);
   showModal.value = false;
   showEditPanel.value = true;
   activeTab.value = 'teams';
+  
+  // Fetch budget status for all teams
+  if (form.value.teams && form.value.teams.length > 0) {
+    for (const team of form.value.teams) {
+      if (team.id) {
+        const budgetStatus = await fetchTeamBudgetStatus(team.id);
+        if (budgetStatus) {
+          team.budget_status = {
+            total_spent: budgetStatus.total_spent,
+            total_approved: budgetStatus.total_approved,
+            total_pending: budgetStatus.total_pending
+          };
+        }
+      }
+    }
+  }
 }
 
 
@@ -1098,7 +1184,6 @@ async function executeDelete() {
 
 .line-clamp-2 {
   display: -webkit-box;
-  -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
   overflow: hidden;
 }
