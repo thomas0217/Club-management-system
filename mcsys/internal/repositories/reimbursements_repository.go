@@ -1,6 +1,7 @@
 package repositories
 
 import (
+	"log"
 	"mcsys/internal/models"
 	"time"
 
@@ -71,4 +72,21 @@ func (r *ReimbursementRepository) SetArchived(id int, archived bool) error {
 	}
 
 	return r.db.Model(&models.Reimbursement{}).Where("id = ?", id).Updates(updates).Error
+}
+
+// CountBlockingRecords counts Approved/Paid records for a user in a specific team
+func (r *ReimbursementRepository) CountBlockingRecords(teamID, userID int) (int64, error) {
+	var count int64
+	err := r.db.Model(&models.Reimbursement{}).
+		Where("team_id = ? AND adder_id = ? AND status IN ?", teamID, userID, []string{"Approved", "Paid"}).
+		Count(&count).Error
+	log.Printf("[DEBUG] CountBlockingRecords: teamID=%d, userID=%d, count=%d, err=%v", teamID, userID, count, err)
+	return count, err
+}
+
+// DeleteNonBlockingRecords removes Pending/Rejected records for cleanup
+func (r *ReimbursementRepository) DeleteNonBlockingRecords(teamID, userID int) error {
+	return r.db.Where("team_id = ? AND adder_id = ? AND status IN ?",
+		teamID, userID, []string{"Pending", "Rejected"}).
+		Delete(&models.Reimbursement{}).Error
 }

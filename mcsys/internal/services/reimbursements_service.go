@@ -108,3 +108,13 @@ func (s *ReimbursementService) UnarchiveByID(id int) error {
 func IsNotFound(err error) bool {
 	return errors.Is(err, gorm.ErrRecordNotFound)
 }
+
+// CountBlockingRecords counts Approved/Paid records for a user in a specific team
+func (s *ReimbursementService) CountBlockingRecords(teamID, userID int) (int64, error) {
+	return s.repo.CountBlockingRecords(teamID, userID)
+}
+
+// DeleteNonBlockingRecords removes Pending/Rejected records for cleanup
+func (s *ReimbursementService) DeleteNonBlockingRecords(teamID, userID int) error {
+	return s.repo.DeleteNonBlockingRecords(teamID, userID)
+}

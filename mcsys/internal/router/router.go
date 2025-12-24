@@ -35,7 +35,7 @@ func SetupRouter(db *gorm.DB, cfg *config.Config) *gin.Engine {
 	permissionService := services.NewPermissionService(permissionRepo)
 	permissionRoleService := services.NewPermissionRoleService(permissionRoleRepo)
 	teamService := services.NewTeamService(teamRepo)
-	teamUserService := services.NewTeamUserService(teamUserRepo)
+	teamUserService := services.NewTeamUserService(teamUserRepo, reimbursementRepo)
 	eventService := services.NewEventService(eventRepo)
 	transactionService := services.NewTransactionService(transactionRepo)
 	reimbursementService := services.NewReimbursementService(reimbursementRepo, cfg)
@@ -109,6 +109,7 @@ func SetupRouter(db *gorm.DB, cfg *config.Config) *gin.Engine {
 		api.POST("/team-users", middlewares.RBACMiddleware(db, "team_users", "create"), teamUserCtrl.Create)
 		api.GET("/team-users", middlewares.RBACMiddleware(db, "team_users", "read"), teamUserCtrl.GetAll)
 		api.GET("/team-users/:team_id/:user_id", middlewares.RBACMiddleware(db, "team_users", "read"), teamUserCtrl.GetByID)
+		api.GET("/team-users/:team_id/:user_id/can-remove", middlewares.RBACMiddleware(db, "team_users", "read"), teamUserCtrl.CheckCanRemove)
 		api.PUT("/team-users/:team_id/:user_id", middlewares.RBACMiddleware(db, "team_users", "update"), teamUserCtrl.Update)
 		api.DELETE("/team-users/:team_id/:user_id", middlewares.RBACMiddleware(db, "team_users", "delete"), teamUserCtrl.Delete)
 
