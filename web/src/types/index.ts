@@ -33,6 +33,11 @@ export interface Team {
   event_id: number;
   event?: Event;
   team_users?: TeamUser[];
+  budget_status?: {
+    total_spent: number;
+    total_approved: number;
+    total_pending: number;
+  };
 }
 
 export interface Event {
