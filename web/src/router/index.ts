@@ -44,6 +44,13 @@ const router = createRouter({
           component: () => import('../views/ReimbursementApprovals.vue'),
         },
         {
+          path: 'reimbursements/archive',
+          name: 'reimbursement-archive',
+          component: () => import('../views/ReimbursementArchive.vue'),
+          meta: { requiresAdmin: true }
+        },
+        
+        {
           path: 'transactions',
           name: 'transactions',
           component: () => import('../views/TransactionManagement.vue'),

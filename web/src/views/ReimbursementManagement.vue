@@ -15,6 +15,17 @@
           <i data-lucide="clipboard-check" class="w-4 h-4"></i>
           Pending
         </router-link>
+
+        <!-- ✅ NEW: 管理員快速進 Archive（可選，你也可以不要） -->
+        <router-link
+          v-if="authStore.isAdmin"
+          to="/reimbursements/archive"
+          class="flex items-center gap-2 px-4 py-2 bg-white border border-gray-300 text-slate-600 rounded-lg font-medium hover:bg-gray-50 transition-colors"
+        >
+          <i data-lucide="archive" class="w-4 h-4"></i>
+          Archive
+        </router-link>
+
         <button @click="openModal()" class="flex items-center gap-2 px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg font-medium transition-colors shadow-sm">
           <i data-lucide="plus-circle" class="w-4 h-4"></i>
           New Request
@@ -33,170 +44,222 @@
           <div class="text-sm text-slate-600">Loading reimbursements...</div>
         </div>
       </div>
+
       <template v-else>
-      <!-- Stats Cards -->
-      <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
-        <div class="bg-white p-5 rounded-xl border border-gray-200 shadow-sm flex items-center gap-4">
-          <div class="w-12 h-12 rounded-full bg-amber-100 text-amber-600 flex items-center justify-center">
-            <i data-lucide="clock" class="w-6 h-6"></i>
+        <!-- Stats Cards -->
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
+          <div class="bg-white p-5 rounded-xl border border-gray-200 shadow-sm flex items-center gap-4">
+            <div class="w-12 h-12 rounded-full bg-amber-100 text-amber-600 flex items-center justify-center">
+              <i data-lucide="clock" class="w-6 h-6"></i>
+            </div>
+            <div>
+              <p class="text-sm font-medium text-slate-500">Pending Requests</p>
+              <h3 class="text-2xl font-bold text-slate-800">{{ pendingCount }} <span class="text-sm font-normal text-slate-400">items</span></h3>
+            </div>
           </div>
-          <div>
-            <p class="text-sm font-medium text-slate-500">Pending Requests</p>
-            <h3 class="text-2xl font-bold text-slate-800">{{ pendingCount }} <span class="text-sm font-normal text-slate-400">items</span></h3>
-          </div>
-        </div>
-        <div class="bg-white p-5 rounded-xl border border-gray-200 shadow-sm flex items-center gap-4">
-          <div class="w-12 h-12 rounded-full bg-blue-100 text-blue-600 flex items-center justify-center">
-            <i data-lucide="dollar-sign" class="w-6 h-6"></i>
-          </div>
-          <div>
-            <p class="text-sm font-medium text-slate-500">Total Pending Amount</p>
-            <h3 class="text-2xl font-bold text-slate-800">${{ totalPendingAmount.toLocaleString() }}</h3>
-          </div>
-        </div>
-        <div class="bg-white p-5 rounded-xl border border-gray-200 shadow-sm flex items-center gap-4">
-          <div class="w-12 h-12 rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center">
-            <i data-lucide="check-circle-2" class="w-6 h-6"></i>
-          </div>
-          <div>
-            <p class="text-sm font-medium text-slate-500">Approved (Unpaid)</p>
-            <h3 class="text-2xl font-bold text-slate-800">${{ totalApprovedUnpaidAmount.toLocaleString() }}</h3>
-          </div>
-        </div>
-      </div>
 
-      <!-- Filters -->
-      <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-6">
-        <div class="flex flex-wrap gap-2">
-          <div class="relative group">
-            <i data-lucide="search" class="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 w-4 h-4 group-focus-within:text-blue-500 transition-colors"></i>
-            <input 
-              v-model="searchQuery" 
-              type="text" 
-              placeholder="Search items, applicants..." 
-              class="pl-9 pr-4 py-2 bg-white border border-gray-200 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none w-64 shadow-sm transition-all"
-            >
+          <div class="bg-white p-5 rounded-xl border border-gray-200 shadow-sm flex items-center gap-4">
+            <div class="w-12 h-12 rounded-full bg-blue-100 text-blue-600 flex items-center justify-center">
+              <i data-lucide="dollar-sign" class="w-6 h-6"></i>
+            </div>
+            <div>
+              <p class="text-sm font-medium text-slate-500">Total Pending Amount</p>
+              <h3 class="text-2xl font-bold text-slate-800">${{ totalPendingAmount.toLocaleString() }}</h3>
+            </div>
           </div>
-          <select v-model="statusFilter" class="px-4 py-2 bg-white border border-gray-200 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none text-slate-600 shadow-sm cursor-pointer hover:bg-gray-50">
-            <option value="">All Status</option>
-            <option value="Pending">Pending</option>
-            <option value="Approved">Approved</option>
-            <option value="Rejected">Rejected</option>
-            <option value="Paid">Paid</option>
-          </select>
-          <select v-model="typeFilter" class="px-4 py-2 bg-white border border-gray-200 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none text-slate-600 shadow-sm cursor-pointer hover:bg-gray-50">
-            <option value="">All Categories</option>
-            <option v-for="t in typeOptions" :key="t" :value="t">{{ t }}</option>
-          </select>
-        </div>
-      </div>
 
-      <!-- Table -->
-      <div class="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
-        <table class="w-full text-left border-collapse">
-          <thead>
-            <tr class="bg-gray-50 border-b border-gray-200 text-xs font-semibold text-slate-500 uppercase tracking-wider">
-              <th class="px-6 py-4">ID</th>
-              <th class="px-6 py-4">Applicant / Team</th>
-              <th class="px-6 py-4">Description</th>
-              <th class="px-6 py-4">Amount</th>
-              <th class="px-6 py-4">Status</th>
-              <th class="px-6 py-4 text-right">Actions</th>
-            </tr>
-          </thead>
-          <tbody class="divide-y divide-gray-100">
-            <tr v-for="r in filteredItems" :key="r.id" class="hover:bg-blue-50/30 transition-colors group cursor-pointer">
-              <td class="px-6 py-4 font-mono text-sm text-slate-500">#{{ r.id }}</td>
-              <td class="px-6 py-4">
-                <div class="flex items-center gap-3">
-                  <div class="w-9 h-9 rounded-full bg-slate-800 text-white flex items-center justify-center font-bold text-sm">
-                    {{ r.adder?.name?.charAt(0).toUpperCase() || '?' }}
+          <div class="bg-white p-5 rounded-xl border border-gray-200 shadow-sm flex items-center gap-4">
+            <div class="w-12 h-12 rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center">
+              <i data-lucide="check-circle-2" class="w-6 h-6"></i>
+            </div>
+            <div>
+              <p class="text-sm font-medium text-slate-500">Approved (Unpaid)</p>
+              <h3 class="text-2xl font-bold text-slate-800">${{ totalApprovedUnpaidAmount.toLocaleString() }}</h3>
+            </div>
+          </div>
+        </div>
+
+        <!-- Filters -->
+        <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-6">
+          <div class="flex flex-wrap gap-2">
+            <div class="relative group">
+              <i data-lucide="search" class="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 w-4 h-4 group-focus-within:text-blue-500 transition-colors"></i>
+              <input
+                v-model="searchQuery"
+                type="text"
+                placeholder="Search items, applicants..."
+                class="pl-9 pr-4 py-2 bg-white border border-gray-200 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none w-64 shadow-sm transition-all"
+              >
+            </div>
+
+            <select v-model="statusFilter" class="px-4 py-2 bg-white border border-gray-200 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none text-slate-600 shadow-sm cursor-pointer hover:bg-gray-50">
+              <option value="">All Status</option>
+              <option value="Pending">Pending</option>
+              <option value="Approved">Approved</option>
+              <option value="Rejected">Rejected</option>
+              <option value="Paid">Paid</option>
+            </select>
+
+            <select v-model="typeFilter" class="px-4 py-2 bg-white border border-gray-200 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none text-slate-600 shadow-sm cursor-pointer hover:bg-gray-50">
+              <option value="">All Categories</option>
+              <option v-for="t in typeOptions" :key="t" :value="t">{{ t }}</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Table -->
+        <div class="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="bg-gray-50 border-b border-gray-200 text-xs font-semibold text-slate-500 uppercase tracking-wider">
+                <th class="px-6 py-4">ID</th>
+                <th class="px-6 py-4">Applicant / Team</th>
+                <th class="px-6 py-4">Description</th>
+                <th class="px-6 py-4">Amount</th>
+                <th class="px-6 py-4">Status</th>
+                <th class="px-6 py-4 text-right">Actions</th>
+              </tr>
+            </thead>
+
+            <tbody class="divide-y divide-gray-100">
+              <tr v-for="r in filteredItems" :key="r.id" class="hover:bg-blue-50/30 transition-colors group cursor-pointer">
+                <td class="px-6 py-4 font-mono text-sm text-slate-500">#{{ r.id }}</td>
+
+                <td class="px-6 py-4">
+                  <div class="flex items-center gap-3">
+                    <div class="w-9 h-9 rounded-full bg-slate-800 text-white flex items-center justify-center font-bold text-sm">
+                      {{ r.adder?.name?.charAt(0).toUpperCase() || '?' }}
+                    </div>
+                    <div>
+                      <div class="font-bold text-sm text-slate-800">{{ r.adder?.name || '-' }}</div>
+                      <div class="text-xs text-slate-500">{{ r.team?.name || r.event?.name || '-' }}</div>
+                    </div>
                   </div>
-                  <div>
-                    <div class="font-bold text-sm text-slate-800">{{ r.adder?.name || '-' }}</div>
-                    <div class="text-xs text-slate-500">{{ r.team?.name || r.event?.name || '-' }}</div>
-                  </div>
-                </div>
-              </td>
-              <td class="px-6 py-4">
-                <div class="font-medium text-slate-800">{{ r.content }}</div>
-                <div class="text-xs text-slate-500 bg-gray-100 inline-block px-1.5 py-0.5 rounded mt-1">{{ r.reim_type }}</div>
-              </td>
-              <td class="px-6 py-4 font-bold text-slate-700">
-                ${{ r.amount?.toLocaleString() }}
-              </td>
-              <td class="px-6 py-4">
-                <span :class="statusBadgeClass(r.status)" class="px-2.5 py-1 rounded-full text-xs font-medium border flex items-center gap-1.5 w-fit">
-                  <div :class="statusDotClass(r.status)" class="w-1.5 h-1.5 rounded-full"></div>
-                  {{ statusText(r.status) }}
-                </span>
-              </td>
-              <td class="px-6 py-4 text-right" @click.stop>
-                <div class="flex items-center justify-end gap-2">
-                  <button @click="openModal(r)" class="p-2 text-slate-400 hover:text-blue-600 hover:bg-blue-50 rounded-lg transition-colors" title="Edit">
-                    <i data-lucide="edit-2" class="w-4 h-4"></i>
-                  </button>
-                  <button @click="deleteReimbursement(r.id)" class="p-2 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-colors" title="Delete">
-                    <i data-lucide="trash-2" class="w-4 h-4"></i>
-                  </button>
-                </div>
-              </td>
-            </tr>
-            <tr v-if="filteredItems.length === 0">
-              <td colspan="6" class="px-6 py-12 text-center text-slate-400">
-                <div class="flex flex-col items-center justify-center">
-                  <i data-lucide="file-x" class="w-12 h-12 mb-3 text-slate-300"></i>
-                  <p>No matching records found.</p>
-                </div>
-              </td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
+                </td>
 
-      <!-- Summary Cards -->
-      <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mt-8">
-        <div class="bg-white p-5 rounded-xl border border-gray-200 shadow-sm">
-          <h3 class="font-bold text-slate-800 mb-4 flex items-center gap-2">
-            <i data-lucide="pie-chart" class="w-5 h-5 text-blue-500"></i>
-            Financial Summary
-          </h3>
-          <div class="space-y-3">
-            <div class="flex justify-between items-center">
-              <span class="text-sm text-slate-500">Total Paid</span>
-              <span class="font-bold text-slate-800">${{ totalPaidAmount.toLocaleString() }}</span>
+                <td class="px-6 py-4">
+                  <div class="font-medium text-slate-800">{{ r.content }}</div>
+                  <div class="text-xs text-slate-500 bg-gray-100 inline-block px-1.5 py-0.5 rounded mt-1">{{ r.reim_type }}</div>
+                </td>
+
+                <td class="px-6 py-4 font-bold text-slate-700">
+                  ${{ r.amount?.toLocaleString() }}
+                </td>
+
+                <td class="px-6 py-4">
+                  <span :class="statusBadgeClass(r.status)" class="px-2.5 py-1 rounded-full text-xs font-medium border flex items-center gap-1.5 w-fit">
+                    <div :class="statusDotClass(r.status)" class="w-1.5 h-1.5 rounded-full"></div>
+                    {{ statusText(r.status) }}
+                  </span>
+                </td>
+
+                <td class="px-6 py-4 text-right" @click.stop>
+                  <div class="flex items-center justify-end gap-2">
+
+                    <!-- ✅ CHANGED: 如果未來後端會回 isArchived，封存資料就不給編輯（保險） -->
+                    <!-- ❌ OLD:
+                    <button @click="openModal(r)" class="p-2 text-slate-400 hover:text-blue-600 hover:bg-blue-50 rounded-lg transition-colors" title="Edit">
+                      <i data-lucide="edit-2" class="w-4 h-4"></i>
+                    </button>
+                    -->
+
+                    <button
+                      @click="openModal(r)"
+                      class="p-2 text-slate-400 hover:text-blue-600 hover:bg-blue-50 rounded-lg transition-colors"
+                      title="Edit"
+                      :disabled="!!(r as any).isArchived"
+                      :class="(r as any).isArchived ? 'opacity-40 cursor-not-allowed' : ''"
+                    >
+                      <i data-lucide="edit-2" class="w-4 h-4"></i>
+                    </button>
+
+                    <!-- ✅ NEW: Archive（只有 Admin 才能用） -->
+                    <button
+                      v-if="authStore.isAdmin"
+                      @click="archiveReimbursement(r.id)"
+                      class="p-2 text-slate-400 hover:text-amber-600 hover:bg-amber-50 rounded-lg transition-colors"
+                      title="Archive"
+                    >
+                      <i data-lucide="archive" class="w-4 h-4"></i>
+                    </button>
+
+                    <!-- ✅ CHANGED: 封存資料不給刪除（保險） -->
+                    <!-- ❌ OLD:
+                    <button @click="deleteReimbursement(r.id)" class="p-2 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-colors" title="Delete">
+                      <i data-lucide="trash-2" class="w-4 h-4"></i>
+                    </button>
+                    -->
+
+                    <button
+                      @click="deleteReimbursement(r.id)"
+                      class="p-2 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-colors"
+                      title="Delete"
+                      :disabled="!!(r as any).isArchived"
+                      :class="(r as any).isArchived ? 'opacity-40 cursor-not-allowed' : ''"
+                    >
+                      <i data-lucide="trash-2" class="w-4 h-4"></i>
+                    </button>
+
+                  </div>
+                </td>
+              </tr>
+
+              <tr v-if="filteredItems.length === 0">
+                <td colspan="6" class="px-6 py-12 text-center text-slate-400">
+                  <div class="flex flex-col items-center justify-center">
+                    <i data-lucide="file-x" class="w-12 h-12 mb-3 text-slate-300"></i>
+                    <p>No matching records found.</p>
+                  </div>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <!-- Summary Cards -->
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mt-8">
+          <div class="bg-white p-5 rounded-xl border border-gray-200 shadow-sm">
+            <h3 class="font-bold text-slate-800 mb-4 flex items-center gap-2">
+              <i data-lucide="pie-chart" class="w-5 h-5 text-blue-500"></i>
+              Financial Summary
+            </h3>
+            <div class="space-y-3">
+              <div class="flex justify-between items-center">
+                <span class="text-sm text-slate-500">Total Paid</span>
+                <span class="font-bold text-slate-800">${{ totalPaidAmount.toLocaleString() }}</span>
+              </div>
+              <div class="flex justify-between items-center">
+                <span class="text-sm text-slate-500">Approved (Unpaid)</span>
+                <span class="font-bold text-slate-800">${{ totalApprovedUnpaidAmount.toLocaleString() }}</span>
+              </div>
+              <div class="flex justify-between items-center">
+                <span class="text-sm text-slate-500">Pending Amount</span>
+                <span class="font-bold text-slate-800">${{ totalPendingAmount.toLocaleString() }}</span>
+              </div>
             </div>
-            <div class="flex justify-between items-center">
-              <span class="text-sm text-slate-500">Approved (Unpaid)</span>
-              <span class="font-bold text-slate-800">${{ totalApprovedUnpaidAmount.toLocaleString() }}</span>
-            </div>
-            <div class="flex justify-between items-center">
-              <span class="text-sm text-slate-500">Pending Amount</span>
-              <span class="font-bold text-slate-800">${{ totalPendingAmount.toLocaleString() }}</span>
+          </div>
+
+          <div class="bg-white p-5 rounded-xl border border-gray-200 shadow-sm">
+            <h3 class="font-bold text-slate-800 mb-4 flex items-center gap-2">
+              <i data-lucide="bar-chart-3" class="w-5 h-5 text-emerald-500"></i>
+              Quantity Statistics
+            </h3>
+            <div class="space-y-3">
+              <div class="flex justify-between items-center">
+                <span class="text-sm text-slate-500">Paid Count</span>
+                <span class="font-bold text-slate-800">{{ paidCount }}</span>
+              </div>
+              <div class="flex justify-between items-center">
+                <span class="text-sm text-slate-500">Approved (Unpaid)</span>
+                <span class="font-bold text-slate-800">{{ approvedUnpaidCount }}</span>
+              </div>
+              <div class="flex justify-between items-center">
+                <span class="text-sm text-slate-500">Pending Count</span>
+                <span class="font-bold text-slate-800">{{ pendingCount }}</span>
+              </div>
             </div>
           </div>
         </div>
-        <div class="bg-white p-5 rounded-xl border border-gray-200 shadow-sm">
-          <h3 class="font-bold text-slate-800 mb-4 flex items-center gap-2">
-            <i data-lucide="bar-chart-3" class="w-5 h-5 text-emerald-500"></i>
-            Quantity Statistics
-          </h3>
-          <div class="space-y-3">
-            <div class="flex justify-between items-center">
-              <span class="text-sm text-slate-500">Paid Count</span>
-              <span class="font-bold text-slate-800">{{ paidCount }}</span>
-            </div>
-            <div class="flex justify-between items-center">
-              <span class="text-sm text-slate-500">Approved (Unpaid)</span>
-              <span class="font-bold text-slate-800">{{ approvedUnpaidCount }}</span>
-            </div>
-            <div class="flex justify-between items-center">
-              <span class="text-sm text-slate-500">Pending Count</span>
-              <span class="font-bold text-slate-800">{{ pendingCount }}</span>
-            </div>
-          </div>
-        </div>
-      </div>
       </template>
     </div>
 
@@ -306,10 +369,18 @@ const form = ref({
 
 const isEditing = computed(() => !!editingId.value);
 
+// ✅ NEW: 只顯示未封存資料（這頁是「管理活躍資料」）
+const activeReimbursements = computed(() =>
+  reimbursements.value.filter(r => !(r as any).isArchived)
+);
+
 // Computed filters
 const filteredItems = computed(() => {
-  return reimbursements.value.filter(item => {
-    const matchesSearch = item.content?.toLowerCase().includes(searchQuery.value.toLowerCase()) || 
+  // ❌ OLD:
+  // return reimbursements.value.filter(item => {
+  // ✅ NEW:
+  return activeReimbursements.value.filter(item => {
+    const matchesSearch = item.content?.toLowerCase().includes(searchQuery.value.toLowerCase()) ||
                           item.adder?.name?.toLowerCase().includes(searchQuery.value.toLowerCase());
     const matchesStatus = statusFilter.value ? item.status === statusFilter.value : true;
     const matchesType = typeFilter.value ? item.reim_type === typeFilter.value : true;
@@ -317,35 +388,35 @@ const filteredItems = computed(() => {
   });
 });
 
-// Summaries
+// Summaries（統計也只算未封存，避免封存資料干擾）
 const totalPaidAmount = computed(() =>
-  reimbursements.value
+  activeReimbursements.value
     .filter(r => r.status === 'Paid')
     .reduce((sum, r) => sum + (r.amount || 0), 0)
 );
 
 const totalApprovedUnpaidAmount = computed(() =>
-  reimbursements.value
+  activeReimbursements.value
     .filter(r => r.status === 'Approved')
     .reduce((sum, r) => sum + (r.amount || 0), 0)
 );
 
 const totalPendingAmount = computed(() =>
-  reimbursements.value
+  activeReimbursements.value
     .filter(r => r.status === 'Pending')
     .reduce((sum, r) => sum + (r.amount || 0), 0)
 );
 
 const paidCount = computed(() =>
-  reimbursements.value.filter(r => r.status === 'Paid').length
+  activeReimbursements.value.filter(r => r.status === 'Paid').length
 );
 
 const approvedUnpaidCount = computed(() =>
-  reimbursements.value.filter(r => r.status === 'Approved').length
+  activeReimbursements.value.filter(r => r.status === 'Approved').length
 );
 
 const pendingCount = computed(() =>
-  reimbursements.value.filter(r => r.status === 'Pending').length
+  activeReimbursements.value.filter(r => r.status === 'Pending').length
 );
 
 const filteredTeams = computed(() => {
@@ -434,6 +505,12 @@ function statusText(status: string) {
 }
 
 function openModal(reim?: Reimbursement) {
+  // ✅ NEW: 防止封存資料被打開編輯（保險）
+  if (reim && (reim as any).isArchived) {
+    alert('This record is archived and cannot be edited.');
+    return;
+  }
+
   if (reim) {
     editingId.value = reim.id;
     form.value = {
@@ -496,13 +573,26 @@ async function saveReimbursement() {
 
 async function deleteReimbursement(id: number) {
   if (!confirm('Are you sure you want to delete this reimbursement record?')) return;
-  
+
   try {
     await api.delete(`/reimbursements/${id}`);
     await fetchReimbursements();
   } catch (err) {
     console.error('Failed to delete reimbursement', err);
     alert('Failed to delete reimbursement');
+  }
+}
+
+// ✅ NEW: Archive function（只有 Admin 按鈕才會呼叫到）
+async function archiveReimbursement(id: number) {
+  if (!confirm('Archive this reimbursement? Archived records cannot be edited.')) return;
+
+  try {
+    await api.post(`/reimbursements/${id}/archive`);
+    await fetchReimbursements();
+  } catch (err) {
+    console.error('Failed to archive reimbursement', err);
+    alert('Failed to archive reimbursement');
   }
 }
 </script>

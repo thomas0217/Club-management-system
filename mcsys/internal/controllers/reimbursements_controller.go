@@ -32,8 +32,24 @@ func (ctrl *ReimbursementController) Create(c *gin.Context) {
 	c.JSON(http.StatusCreated, reimbursement)
 }
 
+/*
+	func (ctrl *ReimbursementController) GetAll(c *gin.Context) {
+		reimbursements, err := ctrl.service.GetAll()
+		if err != nil {
+			c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+			return
+		}
+
+		c.JSON(http.StatusOK, reimbursements)
+	}
+*/
 func (ctrl *ReimbursementController) GetAll(c *gin.Context) {
-	reimbursements, err := ctrl.service.GetAll()
+	includeArchived, err := strconv.ParseBool(c.Query("includeArchived"))
+	if err != nil {
+		includeArchived = false
+	}
+
+	reimbursements, err := ctrl.service.GetAll(includeArchived)
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
 		return
@@ -136,4 +152,34 @@ func (ctrl *ReimbursementController) Delete(c *gin.Context) {
 	}
 
 	c.JSON(http.StatusOK, gin.H{"message": "Reimbursement deleted"})
+}
+
+func (ctrl *ReimbursementController) Archive(c *gin.Context) {
+	id, err := strconv.Atoi(c.Param("id"))
+	if err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid ID"})
+		return
+	}
+
+	if err := ctrl.service.ArchiveByID(id); err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		return
+	}
+
+	c.JSON(http.StatusOK, gin.H{"message": "archived"})
+}
+
+func (ctrl *ReimbursementController) Unarchive(c *gin.Context) {
+	id, err := strconv.Atoi(c.Param("id"))
+	if err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid ID"})
+		return
+	}
+
+	if err := ctrl.service.UnarchiveByID(id); err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		return
+	}
+
+	c.JSON(http.StatusOK, gin.H{"message": "unarchived"})
 }
