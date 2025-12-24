@@ -340,7 +340,7 @@ import api from '../api/axios';
 import type { Reimbursement, Event, Team } from '../types';
 import { useAuthStore } from '../stores/auth';
 import { useLucideIcons } from '../composables/useLucideIcons';
-import Swal from 'sweetalert2'
+import Swal from 'sweetalert2';
 
 useLucideIcons();
 
