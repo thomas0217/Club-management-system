@@ -41,7 +41,7 @@
             <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
             <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"></path>
           </svg>
-          <div class="text-sm text-slate-600">Loading reimbursements...</div>
+          <div class="text-sm text-slate-600">Loading archived reimbursements...</div>
         </div>
       </div>
 
@@ -163,23 +163,25 @@
                     -->
 
                     <button
+                      type="button"
                       @click="openModal(r)"
-                      class="p-2 text-slate-400 hover:text-blue-600 hover:bg-blue-50 rounded-lg transition-colors"
+                      class="w-8 h-8 flex items-center justify-center text-slate-400 hover:text-blue-600 hover:bg-blue-50 rounded-lg transition-colors"
                       title="Edit"
                       :disabled="!!(r as any).isArchived"
                       :class="(r as any).isArchived ? 'opacity-40 cursor-not-allowed' : ''"
                     >
-                      <i data-lucide="edit-2" class="w-4 h-4"></i>
+                      <i data-lucide="edit-2" class="w-4 h-4 pointer-events-none"></i>
                     </button>
 
                     <!-- ✅ NEW: Archive（只有 Admin 才能用） -->
                     <button
                       v-if="authStore.isAdmin"
+                      type="button"
                       @click="archiveReimbursement(r.id)"
-                      class="p-2 text-slate-400 hover:text-amber-600 hover:bg-amber-50 rounded-lg transition-colors"
+                      class="w-8 h-8 flex items-center justify-center text-slate-400 hover:text-amber-600 hover:bg-amber-50 rounded-lg transition-colors"
                       title="Archive"
                     >
-                      <i data-lucide="archive" class="w-4 h-4"></i>
+                      <i data-lucide="archive" class="w-4 h-4 pointer-events-none"></i>
                     </button>
 
                     <!-- ✅ CHANGED: 封存資料不給刪除（保險） -->
@@ -190,13 +192,14 @@
                     -->
 
                     <button
+                      type="button"
                       @click="deleteReimbursement(r.id)"
-                      class="p-2 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-colors"
+                      class="w-8 h-8 flex items-center justify-center text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-colors"
                       title="Delete"
                       :disabled="!!(r as any).isArchived"
                       :class="(r as any).isArchived ? 'opacity-40 cursor-not-allowed' : ''"
                     >
-                      <i data-lucide="trash-2" class="w-4 h-4"></i>
+                      <i data-lucide="trash-2" class="w-4 h-4 pointer-events-none"></i>
                     </button>
 
                   </div>
@@ -268,8 +271,8 @@
         <div class="bg-white rounded-xl shadow-2xl w-full max-w-md overflow-hidden" @click.stop>
           <div class="px-6 py-4 border-b border-gray-100 flex justify-between items-center bg-gray-50">
             <h3 class="font-bold text-lg text-slate-800">{{ isEditing ? 'Edit Reimbursement' : 'New Reimbursement' }}</h3>
-            <button type="button" @click="closeModal" class="text-slate-400 hover:text-slate-600 transition-colors p-1">
-              <svg class="w-5 h-5" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <button type="button" @click="closeModal" class="w-8 h-8 flex items-center justify-center text-slate-400 hover:text-slate-600 hover:bg-gray-100 rounded-lg transition-colors">
+              <svg class="w-5 h-5 pointer-events-none" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
                 <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
               </svg>
             </button>
@@ -340,7 +343,7 @@ import api from '../api/axios';
 import type { Reimbursement, Event, Team } from '../types';
 import { useAuthStore } from '../stores/auth';
 import { useLucideIcons } from '../composables/useLucideIcons';
-import Swal from 'sweetalert2'
+import Swal from 'sweetalert2';
 
 useLucideIcons();
 

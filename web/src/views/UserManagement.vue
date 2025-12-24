@@ -163,15 +163,13 @@
                   </span>
                 </td>
                 <td class="px-6 py-4 text-right">
-                  <div
-                    class="flex items-center justify-end gap-2 opacity-0 group-hover:opacity-100 transition-opacity"
-                  >
-                    <button
-                      @click="openModal(u)"
-                      class="p-2 text-slate-400 hover:text-blue-600 hover:bg-blue-50 rounded-lg transition-colors"
+                  <div class="flex items-center justify-end gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
+                    <button 
+                      @click="openModal(u)" 
+                      class="w-8 h-8 flex items-center justify-center text-slate-400 hover:text-blue-600 hover:bg-blue-50 rounded-lg transition-colors" 
                       title="Edit"
                     >
-                      <i data-lucide="edit-2" class="w-4 h-4"></i>
+                      <i data-lucide="edit-2" class="w-4 h-4 pointer-events-none"></i>
                     </button>
                   </div>
                 </td>
@@ -212,11 +210,11 @@
             <button
               type="button"
               @click="closeModal"
-              class="text-slate-400 hover:text-slate-600 transition-colors"
+              class="w-8 h-8 flex items-center justify-center text-slate-400 hover:text-slate-600 hover:bg-gray-100 rounded-lg transition-colors"
             >
               <svg
                 xmlns="http://www.w3.org/2000/svg"
-                class="w-5 h-5"
+                class="w-5 h-5 pointer-events-none"
                 viewBox="0 0 24 24"
                 fill="none"
                 stroke="currentColor"
