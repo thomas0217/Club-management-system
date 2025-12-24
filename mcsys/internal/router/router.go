@@ -66,6 +66,9 @@ func SetupRouter(db *gorm.DB, cfg *config.Config) *gin.Engine {
 	api := r.Group("/api/v1")
 	api.Use(middlewares.AuthMiddleware(cfg.JWTSecret))
 	{
+		// Self-service profile update (no RBAC; any authenticated user)
+		api.PUT("/profile", userCtrl.UpdateProfile)
+
 		// Users
 		api.POST("/users", middlewares.RBACMiddleware(db, "users", "create"), userCtrl.Create)
 		api.GET("/users", middlewares.RBACMiddleware(db, "users", "read"), userCtrl.GetAll)

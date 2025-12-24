@@ -793,7 +793,11 @@ function formatDate(dateString: string) {
 
 function getTotalMembers(event: Event) {
   if (!event.teams) return 0;
-  return event.teams.reduce((sum, t) => sum + (t.team_users?.length || 0), 0);
+  const userIds = new Set<number>();
+  event.teams.forEach(t => {
+    (t.team_users || []).forEach(tu => userIds.add(tu.user_id));
+  });
+  return userIds.size;
 }
 
 function openModal(event?: Event) {

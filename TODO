@@ -1,16 +1,18 @@
 ALL:
-- [ ] 刪除每頁的ID欄位(最後做 留著DEBUG用)
+- [ ] 刪除每頁的ID欄位(可能可以保留)
 - [ ] 統一每頁的文字格式
-- [ ] 每頁在從後端拿到資料前顯示一個「載入中」的訊息
+- [v] 每頁在從後端拿到資料前顯示一個「載入中」的訊息
 
 Reimbursement Management:
 - [ ] archive系統 (optional): 把確定不會再更改的紀錄歸檔，並開發archive頁面可以檢視 e.g. 2025上學期
 - [ ] Edit可以控制的項目要做權限控管 e.g. Admin才可以
-- [ ] 報帳紀錄的Edit頁面右上角的叉叉用不了
+- [ ] 新增「Payment」功能，可以標記哪些approved的紀錄已經付款了 
+- [ ] 每次進行一次「Reimbursements Payment」就會結算當次的總支出金額並新增一筆交易紀錄
+- [v] 報帳紀錄的Edit頁面右上角的叉叉用不了
 
 Event Management:
 - [ ] Edit Event介面中 Description 欄位要可以自由收縮，打太多字的時候要可以自己拉長
 - [ ] Edit Event介面中 每個Team可以顯示目前所有這組的報帳紀錄
 - [ ] 續2. 分別顯示目前approved, paid和pending的總金額，如果pending + approved + paid > budget 會顯示警告
 - [ ] 續3. 每條報帳旁邊有按鈕可以改變他的狀態，如果approved這條之後 approved + paid > budget 會顯示警告並禁止剛才的操作
-- [ ] Edit Event介面的樣板待美化
+- [v] Edit Event介面的樣板待美化
