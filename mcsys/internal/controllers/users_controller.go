@@ -116,9 +116,11 @@ func (ctrl *UserController) UpdateProfile(c *gin.Context) {
 	}
 
 	var payload struct {
-		Name     string `json:"name"`
-		School   string `json:"school"`
-		Password string `json:"password"`
+		Name        string `json:"name"`
+		School      string `json:"school"`
+		LeaderTitle string `json:"leader_title"`
+		BankAccount string `json:"bank_account"`
+		Password    string `json:"password"`
 	}
 
 	if err := c.ShouldBindJSON(&payload); err != nil {
@@ -137,6 +139,8 @@ func (ctrl *UserController) UpdateProfile(c *gin.Context) {
 	}
 	// Allow clearing or updating school explicitly
 	existing.School = payload.School
+	existing.LeaderTitle = payload.LeaderTitle
+	existing.BankAccount = payload.BankAccount
 
 	// If password is provided, service.Update will hash it; otherwise it will keep existing.
 	existing.Password = payload.Password
