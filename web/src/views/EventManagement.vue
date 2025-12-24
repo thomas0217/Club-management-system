@@ -612,15 +612,17 @@
 <script setup lang="ts">
 import { ref, onMounted, computed, watch, nextTick } from 'vue';
 import api from '../api/axios';
-import type { Event, Team, User, TeamUser } from '../types';
+import type { Event, Team, User, TeamUser, Reimbursement } from '../types';
 import { useAuthStore } from '../stores/auth';
 import { useLucideIcons } from '../composables/useLucideIcons';
+import Swal from 'sweetalert2';
 
 const { initIcons } = useLucideIcons();
 
 const events = ref<Event[]>([]);
 const loading = ref<boolean>(true);
 const users = ref<User[]>([]);
+const reimbursements = ref<Reimbursement[]>([]);
 const successMessage = ref('');
 const showModal = ref(false);
 const showEditPanel = ref(false);
@@ -808,6 +810,26 @@ function addUserToTeam(userId: number, teamIndex: number) {
 function removeUserFromTeam(userId: number, teamIndex: number) {
   const team = form.value.teams[teamIndex];
   if (!team) return;
+
+  // Step 1: Check locally if user has blocking reimbursements (only for saved teams)
+  if (team.id && hasBlockingReimbursements(userId, team.id)) {
+    const userName = users.value.find(u => u.id === userId)?.name || 'This user';
+    Swal.fire({
+      title: 'Unable to Remove Member',
+      text: `${userName} has Approved or Paid reimbursements. Please revert these records before removing the member.`,
+      icon: 'warning',
+      confirmButtonText: 'OK',
+      buttonsStyling: false,
+      customClass: {
+        popup: 'rounded-2xl shadow-2xl',
+        confirmButton: 'px-6 py-3 rounded-xl bg-blue-600 text-white font-semibold hover:bg-blue-700',
+      },
+    });
+    return; // Abort deletion
+  }
+
+  // Step 2: No blocking records, just update local state
+  // Actual DB sync happens when user clicks "Save Changes"
   if (team.team_users) {
     team.team_users = team.team_users.filter(tu => tu.user_id !== userId);
   }
@@ -822,7 +844,7 @@ watch(activeTab, async () => {
 onMounted(async () => {
   loading.value = true;
   try {
-    await Promise.all([fetchEvents(), fetchUsers()]);
+    await Promise.all([fetchEvents(), fetchUsers(), fetchReimbursements()]);
   } finally {
     loading.value = false;
   }
@@ -844,6 +866,22 @@ async function fetchUsers() {
   } catch (err) {
     console.error('Failed to fetch users', err);
   }
+}
+
+async function fetchReimbursements() {
+  try {
+    const res = await api.get('/reimbursements');
+    reimbursements.value = res.data;
+  } catch (err) {
+    console.error('Failed to fetch reimbursements', err);
+  }
+}
+
+// Check if user has blocking reimbursements (Approved/Paid) in a specific team
+function hasBlockingReimbursements(userId: number, teamId: number): boolean {
+  return reimbursements.value.some(
+    r => r.adder_id === userId && r.team_id === teamId && (r.status === 'Approved' || r.status === 'Paid')
+  );
 }
 
 function formatDate(dateString: string) {
@@ -932,6 +970,9 @@ async function fetchTeamBudgetStatus(teamId: number) {
 }
 
 async function openEditPanel(event: Event) {
+  // Fetch fresh reimbursements data each time an event is opened
+  await fetchReimbursements();
+  
   openModal(event);
   showModal.value = false;
   showEditPanel.value = true;
@@ -1100,12 +1141,45 @@ function toggleUserSettings(userId: number) {
 }
 
 function removeUserFromEvent(userId: number) {
-  // Remove user from all teams
-  form.value.teams.forEach(team => {
+  // Collect all teams the user belongs to
+  const teamsToProcess: Array<{teamIndex: number, teamId: number | undefined}> = [];
+  
+  form.value.teams.forEach((team, index) => {
+    if (team.team_users && team.team_users.some(tu => tu.user_id === userId)) {
+      teamsToProcess.push({ teamIndex: index, teamId: team.id });
+    }
+  });
+
+  // Step 1: Check if ANY team has blocking reimbursements (check all first)
+  for (const item of teamsToProcess) {
+    if (item.teamId && hasBlockingReimbursements(userId, item.teamId)) {
+      const userName = users.value.find(u => u.id === userId)?.name || 'This user';
+      Swal.fire({
+        title: 'Unable to Remove Member',
+        text: `${userName} has Approved or Paid reimbursements. Please revert these records before removing the member.`,
+        icon: 'warning',
+        confirmButtonText: 'OK',
+        buttonsStyling: false,
+        customClass: {
+          popup: 'rounded-2xl shadow-2xl',
+          confirmButton: 'px-6 py-3 rounded-xl bg-blue-600 text-white font-semibold hover:bg-blue-700',
+        },
+      });
+      showUserSettings.value = null;
+      return; // Abort entire removal
+    }
+  }
+
+  // Step 2: No blocking records found, update local state for all teams
+  // Actual DB sync happens when user clicks "Save Changes"
+  for (const item of teamsToProcess) {
+    const team = form.value.teams[item.teamIndex];
+    if (!team) continue;
     if (team.team_users) {
       team.team_users = team.team_users.filter(tu => tu.user_id !== userId);
     }
-  });
+  }
+  
   showUserSettings.value = null;
 }
 
