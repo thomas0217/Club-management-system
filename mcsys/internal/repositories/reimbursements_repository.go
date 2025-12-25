@@ -72,3 +72,42 @@ func (r *ReimbursementRepository) SetArchived(id int, archived bool) error {
 
 	return r.db.Model(&models.Reimbursement{}).Where("id = ?", id).Updates(updates).Error
 }
+
+// NEW: only mine
+func (r *ReimbursementRepository) GetByAdderID(adderID uint, includeArchived bool) ([]models.Reimbursement, error) {
+	var rs []models.Reimbursement
+	q := r.db.Preload("Adder").Preload("Team").Preload("Event").
+		Where("adder_id = ?", adderID)
+	if !includeArchived {
+		q = q.Where("is_archived = ?", false)
+	}
+	err := q.Find(&rs).Error
+	return rs, err
+}
+
+// NEW: owner check
+func (r *ReimbursementRepository) IsOwner(id uint, adderID uint) (bool, error) {
+	var cnt int64
+	err := r.db.Model(&models.Reimbursement{}).
+		Where("id = ? AND adder_id = ?", id, adderID).
+		Count(&cnt).Error
+	return cnt > 0, err
+}
+
+func (r *ReimbursementRepository) GetAllByAdder(adderID uint, includeArchived bool) ([]models.Reimbursement, error) {
+	var reimbursements []models.Reimbursement
+	q := r.db.Preload("Adder").Preload("Team").Preload("Event").Where("adder_id = ?", adderID)
+	if !includeArchived {
+		q = q.Where("is_archived = ?", false)
+	}
+	err := q.Find(&reimbursements).Error
+	return reimbursements, err
+}
+
+func (r *ReimbursementRepository) GetPendingByAdder(adderID uint) ([]models.Reimbursement, error) {
+	var reimbursements []models.Reimbursement
+	err := r.db.Preload("Adder").Preload("Team").Preload("Event").
+		Where("adder_id = ? AND status = ? AND is_archived = ?", adderID, "Pending", false).
+		Find(&reimbursements).Error
+	return reimbursements, err
+}

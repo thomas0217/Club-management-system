@@ -108,3 +108,19 @@ func (s *ReimbursementService) UnarchiveByID(id int) error {
 func IsNotFound(err error) bool {
 	return errors.Is(err, gorm.ErrRecordNotFound)
 }
+
+func (s *ReimbursementService) GetByAdderID(adderID uint, includeArchived bool) ([]models.Reimbursement, error) {
+	return s.repo.GetByAdderID(adderID, includeArchived)
+}
+
+func (s *ReimbursementService) IsOwner(id uint, adderID uint) (bool, error) {
+	return s.repo.IsOwner(id, adderID)
+}
+
+func (s *ReimbursementService) GetAllByAdder(adderID uint, includeArchived bool) ([]models.Reimbursement, error) {
+	return s.repo.GetAllByAdder(adderID, includeArchived)
+}
+
+func (s *ReimbursementService) GetPendingByAdder(adderID uint) ([]models.Reimbursement, error) {
+	return s.repo.GetPendingByAdder(adderID)
+}

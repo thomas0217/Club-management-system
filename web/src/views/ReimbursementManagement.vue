@@ -569,7 +569,7 @@ async function saveReimbursement() {
       ...form.value,
       event_id: form.value.event_id || null,
       team_id: form.value.team_id || null,
-      adder_id: authStore.user?.id,
+      //adder_id: authStore.user?.id,
     };
 
     if (isEditing.value) {
