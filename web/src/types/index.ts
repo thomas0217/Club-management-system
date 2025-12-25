@@ -24,6 +24,7 @@ export interface TeamUser {
   team_id: number;
   user_id: number;
   user?: User;
+  team?: Team;
 }
 
 export interface Team {

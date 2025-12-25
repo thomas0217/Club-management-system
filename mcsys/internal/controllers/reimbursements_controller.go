@@ -12,11 +12,12 @@ import (
 )
 
 type ReimbursementController struct {
-	service *services.ReimbursementService
+	service         *services.ReimbursementService
+	teamUserService *services.TeamUserService
 }
 
-func NewReimbursementController(service *services.ReimbursementService) *ReimbursementController {
-	return &ReimbursementController{service: service}
+func NewReimbursementController(service *services.ReimbursementService, teamUserService *services.TeamUserService) *ReimbursementController {
+	return &ReimbursementController{service: service, teamUserService: teamUserService}
 }
 
 func (ctrl *ReimbursementController) Create(c *gin.Context) {
@@ -31,6 +32,22 @@ func (ctrl *ReimbursementController) Create(c *gin.Context) {
 	uid := mustUserID(c)
 	reimbursement.AdderID = int(uid)
 	reimbursement.IsArchived = false
+
+	// ✅ Real-time membership validation to prevent ghost reimbursements
+	if reimbursement.TeamID != nil && *reimbursement.TeamID != 0 {
+		isMember, err := ctrl.teamUserService.IsUserInTeam(*reimbursement.TeamID, int(uid))
+		if err != nil {
+			c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to validate team membership"})
+			return
+		}
+		if !isMember {
+			c.JSON(http.StatusUnprocessableEntity, gin.H{
+				"error":   "MEMBERSHIP_INVALID",
+				"message": "You are no longer a member of this team. Please refresh your page.",
+			})
+			return
+		}
+	}
 
 	if err := ctrl.service.Create(&reimbursement); err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
@@ -266,6 +283,19 @@ func (ctrl *ReimbursementController) Unarchive(c *gin.Context) {
 	}
 
 	c.JSON(http.StatusOK, gin.H{"message": "unarchived"})
+}
+
+// GetMyTeams returns events and teams the current user belongs to
+func (ctrl *ReimbursementController) GetMyTeams(c *gin.Context) {
+	uid := mustUserID(c)
+
+	teamUsers, err := ctrl.teamUserService.GetTeamsByUserID(int(uid))
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to fetch user teams"})
+		return
+	}
+
+	c.JSON(http.StatusOK, teamUsers)
 }
 
 //

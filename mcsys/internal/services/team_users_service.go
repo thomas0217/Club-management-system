@@ -32,3 +32,13 @@ func (s *TeamUserService) Update(teamUser *models.TeamUser) error {
 func (s *TeamUserService) Delete(teamID, userID int) error {
 	return s.repo.Delete(teamID, userID)
 }
+
+// IsUserInTeam checks if a user is a member of a specific team
+func (s *TeamUserService) IsUserInTeam(teamID, userID int) (bool, error) {
+	return s.repo.IsUserInTeam(teamID, userID)
+}
+
+// GetTeamsByUserID returns all teams a user belongs to
+func (s *TeamUserService) GetTeamsByUserID(userID int) ([]models.TeamUser, error) {
+	return s.repo.GetTeamsByUserID(userID)
+}
