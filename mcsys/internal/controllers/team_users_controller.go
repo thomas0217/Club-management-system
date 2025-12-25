@@ -1,6 +1,7 @@
 package controllers
 
 import (
+	"errors"
 	"mcsys/internal/models"
 	"mcsys/internal/services"
 	"net/http"
@@ -91,6 +92,28 @@ func (ctrl *TeamUserController) Update(c *gin.Context) {
 	c.JSON(http.StatusOK, teamUser)
 }
 
+// CheckCanRemove checks if a user can be removed from a team (no Approved/Paid reimbursements)
+func (ctrl *TeamUserController) CheckCanRemove(c *gin.Context) {
+	teamID, err := strconv.Atoi(c.Param("team_id"))
+	if err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid Team ID"})
+		return
+	}
+	userID, err := strconv.Atoi(c.Param("user_id"))
+	if err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid User ID"})
+		return
+	}
+
+	canRemove, err := ctrl.service.CheckCanRemove(teamID, userID)
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		return
+	}
+
+	c.JSON(http.StatusOK, gin.H{"can_remove": canRemove})
+}
+
 func (ctrl *TeamUserController) Delete(c *gin.Context) {
 	teamID, err := strconv.Atoi(c.Param("team_id"))
 	if err != nil {
@@ -103,7 +126,13 @@ func (ctrl *TeamUserController) Delete(c *gin.Context) {
 		return
 	}
 
-	if err := ctrl.service.Delete(teamID, userID); err != nil {
+	if err := ctrl.service.DeleteWithValidation(teamID, userID); err != nil {
+		if errors.Is(err, services.ErrMemberHasFinancialRecords) {
+			c.JSON(http.StatusConflict, gin.H{
+				"error": "Cannot remove member. They have processed financial records (Approved/Paid).",
+			})
+			return
+		}
 		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
 		return
 	}

@@ -1,16 +1,21 @@
 package services
 
 import (
+	"errors"
 	"mcsys/internal/models"
 	"mcsys/internal/repositories"
 )
 
+// ErrMemberHasFinancialRecords is returned when trying to remove a member with Approved/Paid records
+var ErrMemberHasFinancialRecords = errors.New("member has processed financial records")
+
 type TeamUserService struct {
-	repo *repositories.TeamUserRepository
+	repo     *repositories.TeamUserRepository
+	reimRepo *repositories.ReimbursementRepository
 }
 
-func NewTeamUserService(repo *repositories.TeamUserRepository) *TeamUserService {
-	return &TeamUserService{repo: repo}
+func NewTeamUserService(repo *repositories.TeamUserRepository, reimRepo *repositories.ReimbursementRepository) *TeamUserService {
+	return &TeamUserService{repo: repo, reimRepo: reimRepo}
 }
 
 func (s *TeamUserService) Create(teamUser *models.TeamUser) error {

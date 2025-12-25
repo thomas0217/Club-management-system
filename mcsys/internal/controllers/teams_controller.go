@@ -94,3 +94,20 @@ func (ctrl *TeamController) Delete(c *gin.Context) {
 
 	c.JSON(http.StatusOK, gin.H{"message": "Team deleted"})
 }
+
+// GetBudgetStatus returns budget usage information for a team
+func (ctrl *TeamController) GetBudgetStatus(c *gin.Context) {
+	id, err := strconv.Atoi(c.Param("id"))
+	if err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid ID"})
+		return
+	}
+
+	budgetStatus, err := ctrl.service.GetBudgetStatus(id)
+	if err != nil {
+		c.JSON(http.StatusNotFound, gin.H{"error": "Team not found or unable to calculate budget"})
+		return
+	}
+
+	c.JSON(http.StatusOK, budgetStatus)
+}

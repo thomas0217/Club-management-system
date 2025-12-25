@@ -35,7 +35,7 @@ func SetupRouter(db *gorm.DB, cfg *config.Config) *gin.Engine {
 	permissionService := services.NewPermissionService(permissionRepo)
 	permissionRoleService := services.NewPermissionRoleService(permissionRoleRepo)
 	teamService := services.NewTeamService(teamRepo)
-	teamUserService := services.NewTeamUserService(teamUserRepo)
+	teamUserService := services.NewTeamUserService(teamUserRepo, reimbursementRepo)
 	eventService := services.NewEventService(eventRepo)
 	transactionService := services.NewTransactionService(transactionRepo)
 	reimbursementService := services.NewReimbursementService(reimbursementRepo, cfg)
@@ -66,6 +66,9 @@ func SetupRouter(db *gorm.DB, cfg *config.Config) *gin.Engine {
 	api := r.Group("/api/v1")
 	api.Use(middlewares.AuthMiddleware(cfg.JWTSecret))
 	{
+		// Self-service profile update (no RBAC; any authenticated user)
+		api.PUT("/profile", userCtrl.UpdateProfile)
+
 		// Users
 		api.POST("/users", middlewares.RBACMiddleware(db, "users", "create"), userCtrl.Create)
 		api.GET("/users", middlewares.RBACMiddleware(db, "users", "read"), userCtrl.GetAll)
@@ -98,6 +101,7 @@ func SetupRouter(db *gorm.DB, cfg *config.Config) *gin.Engine {
 		api.POST("/teams", middlewares.RBACMiddleware(db, "teams", "create"), teamCtrl.Create)
 		api.GET("/teams", middlewares.RBACMiddleware(db, "teams", "read"), teamCtrl.GetAll)
 		api.GET("/teams/:id", middlewares.RBACMiddleware(db, "teams", "read"), teamCtrl.GetByID)
+		api.GET("/teams/:id/budget-status", middlewares.RBACMiddleware(db, "teams", "read"), teamCtrl.GetBudgetStatus)
 		api.PUT("/teams/:id", middlewares.RBACMiddleware(db, "teams", "update"), teamCtrl.Update)
 		api.DELETE("/teams/:id", middlewares.RBACMiddleware(db, "teams", "delete"), teamCtrl.Delete)
 
@@ -105,6 +109,7 @@ func SetupRouter(db *gorm.DB, cfg *config.Config) *gin.Engine {
 		api.POST("/team-users", middlewares.RBACMiddleware(db, "team_users", "create"), teamUserCtrl.Create)
 		api.GET("/team-users", middlewares.RBACMiddleware(db, "team_users", "read"), teamUserCtrl.GetAll)
 		api.GET("/team-users/:team_id/:user_id", middlewares.RBACMiddleware(db, "team_users", "read"), teamUserCtrl.GetByID)
+		api.GET("/team-users/:team_id/:user_id/can-remove", middlewares.RBACMiddleware(db, "team_users", "read"), teamUserCtrl.CheckCanRemove)
 		api.PUT("/team-users/:team_id/:user_id", middlewares.RBACMiddleware(db, "team_users", "update"), teamUserCtrl.Update)
 		api.DELETE("/team-users/:team_id/:user_id", middlewares.RBACMiddleware(db, "team_users", "delete"), teamUserCtrl.Delete)
 

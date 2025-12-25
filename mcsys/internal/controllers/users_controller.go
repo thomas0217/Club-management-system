@@ -100,6 +100,61 @@ func (ctrl *UserController) Update(c *gin.Context) {
 	c.JSON(http.StatusOK, user)
 }
 
+// UpdateProfile allows an authenticated user to update their own basic info
+// without touching role or account fields.
+func (ctrl *UserController) UpdateProfile(c *gin.Context) {
+	userIDVal, exists := c.Get("userID")
+	if !exists {
+		c.JSON(http.StatusUnauthorized, gin.H{"error": "Unauthorized"})
+		return
+	}
+
+	userID, ok := userIDVal.(int)
+	if !ok {
+		c.JSON(http.StatusUnauthorized, gin.H{"error": "Invalid user context"})
+		return
+	}
+
+	var payload struct {
+		Name        string `json:"name"`
+		School      string `json:"school"`
+		LeaderTitle string `json:"leader_title"`
+		BankAccount string `json:"bank_account"`
+		Password    string `json:"password"`
+	}
+
+	if err := c.ShouldBindJSON(&payload); err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+		return
+	}
+
+	existing, err := ctrl.service.GetByID(userID)
+	if err != nil {
+		c.JSON(http.StatusNotFound, gin.H{"error": "User not found"})
+		return
+	}
+
+	if payload.Name != "" {
+		existing.Name = payload.Name
+	}
+	// Allow clearing or updating school explicitly
+	existing.School = payload.School
+	existing.LeaderTitle = payload.LeaderTitle
+	existing.BankAccount = payload.BankAccount
+
+	// If password is provided, service.Update will hash it; otherwise it will keep existing.
+	existing.Password = payload.Password
+
+	if err := ctrl.service.Update(existing); err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		return
+	}
+
+	// Do not expose password back to client
+	existing.Password = ""
+	c.JSON(http.StatusOK, existing)
+}
+
 func (ctrl *UserController) Delete(c *gin.Context) {
 	id, err := strconv.Atoi(c.Param("id"))
 	if err != nil {
