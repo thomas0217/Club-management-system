@@ -11,7 +11,12 @@
           <i data-lucide="bell" class="w-5 h-5"></i>
           <span class="absolute top-1.5 right-1.5 w-2 h-2 bg-red-500 rounded-full border border-white"></span>
         </button>
-        <router-link to="/reimbursements/approvals" class="flex items-center gap-2 px-4 py-2 bg-white border border-gray-300 text-slate-600 rounded-lg font-medium hover:bg-gray-50 transition-colors">
+        <!-- Pending 按鈕 - 只有 Admin/Superuser 可以看到 -->
+        <router-link 
+          v-if="!isMember"
+          to="/reimbursements/approvals" 
+          class="flex items-center gap-2 px-4 py-2 bg-white border border-gray-300 text-slate-600 rounded-lg font-medium hover:bg-gray-50 transition-colors"
+        >
           <i data-lucide="clipboard-check" class="w-4 h-4"></i>
           Pending
         </router-link>
@@ -162,8 +167,11 @@
                     </button>
                     -->
 
+                    <!-- Edit button - 權限檢查:
+                         Admin: 任意狀態可編輯
+                         Superuser/Member: 僅 Pending 可編輯 -->
                     <button
-                      type="button"
+                      v-if="canEdit(r)"
                       @click="openModal(r)"
                       class="w-8 h-8 flex items-center justify-center text-slate-400 hover:text-blue-600 hover:bg-blue-50 rounded-lg transition-colors"
                       title="Edit"
@@ -173,7 +181,7 @@
                       <i data-lucide="edit-2" class="w-4 h-4 pointer-events-none"></i>
                     </button>
 
-                    <!-- ✅ NEW: Archive（只有 Admin 才能用） -->
+                    <!-- Archive (只有 Admin 才能用) -->
                     <button
                       v-if="authStore.isAdmin"
                       type="button"
@@ -184,15 +192,11 @@
                       <i data-lucide="archive" class="w-4 h-4 pointer-events-none"></i>
                     </button>
 
-                    <!-- ✅ CHANGED: 封存資料不給刪除（保險） -->
-                    <!-- ❌ OLD:
-                    <button @click="deleteReimbursement(r.id)" class="p-2 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-colors" title="Delete">
-                      <i data-lucide="trash-2" class="w-4 h-4"></i>
-                    </button>
-                    -->
-
+                    <!-- Delete button - 權限檢查:
+                         Admin: 任意狀態可刪除
+                         Superuser/Member: 僅 Pending 可刪除 -->
                     <button
-                      type="button"
+                      v-if="canDelete(r)"
                       @click="deleteReimbursement(r.id)"
                       class="w-8 h-8 flex items-center justify-center text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-colors"
                       title="Delete"
@@ -307,7 +311,7 @@
                 <label class="block text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1.5">Event</label>
                 <select v-model="form.event_id" @change="filterTeams" class="w-full px-4 py-2 bg-slate-50 border border-gray-200 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none text-sm">
                   <option :value="0">None</option>
-                  <option v-for="event in events" :key="event.id" :value="event.id">{{ event.name }}</option>
+                  <option v-for="event in availableEvents" :key="event.id" :value="event.id">{{ event.name }}</option>
                 </select>
               </div>
               <div>
@@ -318,7 +322,8 @@
                 </select>
               </div>
             </div>
-            <div>
+            <!-- Status - Member 只能看到固定的 Pending，Admin/Superuser 可以選擇 -->
+            <div v-if="!isMember">
               <label class="block text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1.5">Status</label>
               <select v-model="form.status" required class="w-full px-4 py-2 bg-slate-50 border border-gray-200 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none text-sm">
                 <option value="Pending">Pending</option>
@@ -326,6 +331,12 @@
                 <option value="Rejected">Rejected</option>
                 <option value="Paid">Paid</option>
               </select>
+            </div>
+            <div v-else>
+              <label class="block text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1.5">Status</label>
+              <div class="w-full px-4 py-2 bg-slate-100 border border-gray-200 rounded-lg text-sm text-slate-600 cursor-not-allowed">
+                Pending
+              </div>
             </div>
             <button type="submit" class="w-full py-2.5 bg-blue-600 text-white rounded-lg font-medium hover:bg-blue-700 shadow-sm transition-colors mt-2">
               Submit Request
@@ -340,7 +351,7 @@
 <script setup lang="ts">
 import { ref, onMounted, computed } from 'vue';
 import api from '../api/axios';
-import type { Reimbursement, Event, Team } from '../types';
+import type { Reimbursement, Event, Team, TeamUser } from '../types';
 import { useAuthStore } from '../stores/auth';
 import { useLucideIcons } from '../composables/useLucideIcons';
 import Swal from 'sweetalert2';
@@ -350,6 +361,7 @@ useLucideIcons();
 const reimbursements = ref<Reimbursement[]>([]);
 const events = ref<Event[]>([]);
 const teams = ref<Team[]>([]);
+const myTeams = ref<TeamUser[]>([]); // Teams the current user belongs to
 const loading = ref<boolean>(true);
 const typeOptions = ref<string[]>([]);
 const showModal = ref(false);
@@ -372,17 +384,52 @@ const form = ref({
 
 const isEditing = computed(() => !!editingId.value);
 
+// ========== 角色判斷 ==========
+const isMember = computed(() => {
+  const role = authStore.user?.role?.name;
+  return role === 'Member';
+});
+
+const isSuperuser = computed(() => {
+  const role = authStore.user?.role?.name;
+  return role === 'Superuser';
+});
+
+const isAdmin = computed(() => authStore.isAdmin);
+
+// ========== 權限矩陣 ==========
+// | Action    | Admin      | Superuser      | Member       |
+// |-----------|------------|----------------|--------------|
+// | Read      | ✅ 所有人  | ✅ 同組        | ✅ 自己      |
+// | Edit      | ✅ 任意狀態| ✅ 僅Pending   | ✅ 僅Pending |
+// | Delete    | ✅         | ✅ 僅Pending   | ✅ 僅Pending |
+// | Archive   | ✅         | ❌             | ❌           |
+// | Approve   | ✅         | ✅ 同組        | ❌           |
+
 // NEW
 const activeReimbursements = computed(() =>
   reimbursements.value.filter(r => !(r as any).isArchived)
 );
 
-// Computed filters
+// Computed filters - 根據角色過濾可見的報帳記錄
 const filteredItems = computed(() => {
-  // OLD:
-  // return reimbursements.value.filter(item => {
-  // NEW:
-  return activeReimbursements.value.filter(item => {
+  const currentUserId = authStore.user?.id;
+  const userTeamIds = myTeams.value.map(mt => mt.team_id);
+  
+  // 第一層過濾：根據角色決定可見範圍
+  let visibleItems = activeReimbursements.value;
+  
+  if (isMember.value) {
+    // Member: 只能看到自己的記錄
+    visibleItems = visibleItems.filter(item => item.adder_id === currentUserId);
+  } else if (isSuperuser.value) {
+    // Superuser: 只能看到同組的記錄
+    visibleItems = visibleItems.filter(item => userTeamIds.includes(item.team_id));
+  }
+  // Admin: 可以看到所有記錄 (不需過濾)
+  
+  // 第二層過濾：搜尋、狀態、類型
+  return visibleItems.filter(item => {
     const matchesSearch = item.content?.toLowerCase().includes(searchQuery.value.toLowerCase()) ||
                           item.adder?.name?.toLowerCase().includes(searchQuery.value.toLowerCase());
     const matchesStatus = statusFilter.value ? item.status === statusFilter.value : true;
@@ -390,6 +437,32 @@ const filteredItems = computed(() => {
     return matchesSearch && matchesStatus && matchesType;
   });
 });
+
+// ========== 權限檢查函式 ==========
+
+/**
+ * 檢查當前用戶是否可以編輯該記錄
+ * Admin: 任意狀態可編輯
+ * Superuser/Member: 僅 Pending 可編輯
+ */
+function canEdit(r: Reimbursement): boolean {
+  if ((r as any).isArchived) return false;
+  if (isAdmin.value) return true;
+  // Superuser/Member 只能編輯 Pending 狀態
+  return r.status === 'Pending';
+}
+
+/**
+ * 檢查當前用戶是否可以刪除該記錄
+ * Admin: 任意狀態可刪除
+ * Superuser/Member: 僅 Pending 可刪除
+ */
+function canDelete(r: Reimbursement): boolean {
+  if ((r as any).isArchived) return false;
+  if (isAdmin.value) return true;
+  // Superuser/Member 只能刪除 Pending 狀態
+  return r.status === 'Pending';
+}
 
 // Summaries只算未封存
 const totalPaidAmount = computed(() =>
@@ -424,18 +497,66 @@ const pendingCount = computed(() =>
 
 const filteredTeams = computed(() => {
   if (!form.value.event_id) return [];
-  return teams.value.filter(t => t.event_id === form.value.event_id);
+  const eventTeams = teams.value.filter(t => t.event_id === form.value.event_id);
+  
+  // 所有使用者都只能看到自己所屬的 team (不論 role 層級)
+  return eventTeams.filter(t => 
+    myTeams.value.some(mt => mt.team_id === t.id)
+  );
 });
 
+// Available events for dropdown - 所有使用者都只能看到自己加入的 event
+const availableEvents = computed(() => {
+  // 所有使用者都只能看到自己所屬的 event (不論 role 層級)
+  // 透過 myTeams 查找對應的 team，再取得 event_id
+  const myEventIds = new Set<number>();
+  myTeams.value.forEach(mt => {
+    const team = teams.value.find(t => t.id === mt.team_id);
+    if (team && team.event_id) {
+      myEventIds.add(team.event_id);
+    }
+  });
+  
+  return events.value.filter(e => myEventIds.has(e.id));
+});
+
+/**
+ * 頁面載入時抓取的資料表 (Database Tables Fetched On Mount):
+ * 
+ * 1. fetchReimbursements() => GET /reimbursements
+ *    - Table: `reimbursements` (主表)
+ *    - Preload: `users` (adder), `teams`, `events`, `receipts`
+ * 
+ * 2. fetchEvents() => GET /events  
+ *    - Table: `events` (主表)
+ *    - Preload: `teams`, `team_users`
+ * 
+ * 3. fetchTeams() => GET /teams
+ *    - Table: `teams` (主表)
+ *    - Preload: `events`
+ * 
+ * 4. fetchTypeOptions() => GET /reimbursement-types-config
+ *    - Source: config file (不是資料庫)
+ * 
+ * 5. extractMyTeamsFromEvents() => 從 events 資料提取
+ *    - Source: events.value (已 preload teams 和 team_users)
+ *    - 過濾: 只保留當前使用者的 team_user 記錄
+ *    - 注意: Member 角色沒有 /team-users API 權限 (403)，所以改從 events 提取
+ */
 onMounted(async () => {
   loading.value = true;
   try {
+    // 第一階段：抓取所有基本資料
     await Promise.all([
-      fetchReimbursements(),
-      fetchEvents(),
-      fetchTeams(),
-      fetchTypeOptions(),
+      fetchReimbursements(),  // reimbursements + users + teams + events + receipts
+      fetchEvents(),          // events + teams + team_users (preloaded)
+      fetchTeams(),           // teams + events  
+      fetchTypeOptions(),     // config (非 DB)
     ]);
+    
+    // 第二階段：從已抓取的 events 資料中提取當前用戶的團隊成員關係
+    // (必須在 fetchEvents 完成後才能執行)
+    extractMyTeamsFromEvents();
   } finally {
     loading.value = false;
   }
@@ -475,6 +596,50 @@ async function fetchTypeOptions() {
   } catch (err) {
     console.error('Failed to fetch reimbursement types config', err);
   }
+}
+
+/**
+ * 抓取當前使用者所屬的團隊 (Fetch Current User's Teams)
+ * 
+ * 由於 Member 角色沒有 /team-users API 的讀取權限 (返回 403)，
+ * 改用已抓取的 events 資料來提取使用者的團隊成員關係。
+ * events API 已經 preload 了 teams 和 team_users。
+ */
+function extractMyTeamsFromEvents() {
+  console.log('=== extractMyTeamsFromEvents DEBUG ===');
+  
+  const currentUserId = authStore.user?.id;
+  console.log('1. currentUserId:', currentUserId);
+  console.log('2. events.value:', events.value);
+  
+  if (!currentUserId) {
+    console.warn('3. 警告: 沒有找到 currentUserId!');
+    myTeams.value = [];
+    return;
+  }
+  
+  // 從 events 中提取該用戶所屬的所有 team_users
+  const userTeamUsers: TeamUser[] = [];
+  
+  events.value.forEach(event => {
+    console.log(`   Event "${event.name}" (id=${event.id}):`, event.teams);
+    (event.teams || []).forEach(team => {
+      console.log(`     Team "${team.name}" (id=${team.id}), team_users:`, team.team_users);
+      (team.team_users || []).forEach(tu => {
+        if (tu.user_id === currentUserId) {
+          // 加入 team_id 資訊，用於後續查找 event_id
+          userTeamUsers.push({
+            ...tu,
+            team_id: team.id
+          });
+        }
+      });
+    });
+  });
+  
+  myTeams.value = userTeamUsers;
+  console.log('3. 提取出的 myTeams:', myTeams.value);
+  console.log('=== END extractMyTeamsFromEvents DEBUG ===');
 }
 
 function statusBadgeClass(status: string) {
@@ -568,11 +733,15 @@ function filterTeams() {
 
 async function saveReimbursement() {
   try {
+    // 安全性檢查：Member 角色只能提交 status='Pending'
+    const statusToSubmit = isMember.value ? 'Pending' : form.value.status;
+    
     const payload = {
       ...form.value,
+      status: statusToSubmit,
       event_id: form.value.event_id || null,
       team_id: form.value.team_id || null,
-      adder_id: authStore.user?.id,
+      //adder_id: authStore.user?.id,
     };
 
     if (isEditing.value) {
@@ -582,9 +751,37 @@ async function saveReimbursement() {
     }
     await fetchReimbursements();
     closeModal();
-  } catch (err) {
+  } catch (err: any) {
     console.error('Failed to save reimbursement', err);
-    alert('Failed to save reimbursement');
+    
+    // Handle MEMBERSHIP_INVALID error (race condition: user removed from team)
+    if (err.response?.data?.error === 'MEMBERSHIP_INVALID') {
+      await Swal.fire({
+        title: 'Membership Invalid',
+        text: err.response.data.message || 'You are no longer a member of this team. Please refresh your page.',
+        icon: 'warning',
+        confirmButtonText: 'Refresh',
+        buttonsStyling: false,
+        customClass: {
+          popup: 'rounded-2xl shadow-2xl',
+          confirmButton: 'px-6 py-3 rounded-xl bg-amber-600 text-white font-semibold hover:bg-amber-700',
+        },
+      });
+      await fetchTeams(); // Refresh available teams
+      closeModal();
+    } else {
+      await Swal.fire({
+        title: 'Error',
+        text: 'Failed to save reimbursement. Please try again.',
+        icon: 'error',
+        confirmButtonText: 'OK',
+        buttonsStyling: false,
+        customClass: {
+          popup: 'rounded-2xl shadow-2xl',
+          confirmButton: 'px-6 py-3 rounded-xl bg-blue-600 text-white font-semibold hover:bg-blue-700',
+        },
+      });
+    }
   }
 }
 

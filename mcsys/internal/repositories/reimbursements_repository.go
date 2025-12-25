@@ -74,19 +74,41 @@ func (r *ReimbursementRepository) SetArchived(id int, archived bool) error {
 	return r.db.Model(&models.Reimbursement{}).Where("id = ?", id).Updates(updates).Error
 }
 
-// CountBlockingRecords counts Approved/Paid records for a user in a specific team
-func (r *ReimbursementRepository) CountBlockingRecords(teamID, userID int) (int64, error) {
-	var count int64
-	err := r.db.Model(&models.Reimbursement{}).
-		Where("team_id = ? AND adder_id = ? AND status IN ?", teamID, userID, []string{"Approved", "Paid"}).
-		Count(&count).Error
-	log.Printf("[DEBUG] CountBlockingRecords: teamID=%d, userID=%d, count=%d, err=%v", teamID, userID, count, err)
-	return count, err
+// NEW: only mine
+func (r *ReimbursementRepository) GetByAdderID(adderID uint, includeArchived bool) ([]models.Reimbursement, error) {
+	var rs []models.Reimbursement
+	q := r.db.Preload("Adder").Preload("Team").Preload("Event").
+		Where("adder_id = ?", adderID)
+	if !includeArchived {
+		q = q.Where("is_archived = ?", false)
+	}
+	err := q.Find(&rs).Error
+	return rs, err
 }
 
-// DeleteNonBlockingRecords removes Pending/Rejected records for cleanup
-func (r *ReimbursementRepository) DeleteNonBlockingRecords(teamID, userID int) error {
-	return r.db.Where("team_id = ? AND adder_id = ? AND status IN ?",
-		teamID, userID, []string{"Pending", "Rejected"}).
-		Delete(&models.Reimbursement{}).Error
+// NEW: owner check
+func (r *ReimbursementRepository) IsOwner(id uint, adderID uint) (bool, error) {
+	var cnt int64
+	err := r.db.Model(&models.Reimbursement{}).
+		Where("id = ? AND adder_id = ?", id, adderID).
+		Count(&cnt).Error
+	return cnt > 0, err
+}
+
+func (r *ReimbursementRepository) GetAllByAdder(adderID uint, includeArchived bool) ([]models.Reimbursement, error) {
+	var reimbursements []models.Reimbursement
+	q := r.db.Preload("Adder").Preload("Team").Preload("Event").Where("adder_id = ?", adderID)
+	if !includeArchived {
+		q = q.Where("is_archived = ?", false)
+	}
+	err := q.Find(&reimbursements).Error
+	return reimbursements, err
+}
+
+func (r *ReimbursementRepository) GetPendingByAdder(adderID uint) ([]models.Reimbursement, error) {
+	var reimbursements []models.Reimbursement
+	err := r.db.Preload("Adder").Preload("Team").Preload("Event").
+		Where("adder_id = ? AND status = ? AND is_archived = ?", adderID, "Pending", false).
+		Find(&reimbursements).Error
+	return reimbursements, err
 }

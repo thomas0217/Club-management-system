@@ -38,33 +38,12 @@ func (s *TeamUserService) Delete(teamID, userID int) error {
 	return s.repo.Delete(teamID, userID)
 }
 
-// DeleteWithValidation performs safety check before deletion
-// It blocks deletion if the member has Approved/Paid reimbursements
-// It cleans up Pending/Rejected records before removing the member
-func (s *TeamUserService) DeleteWithValidation(teamID, userID int) error {
-	// Step 1: Check for blocking records (Approved/Paid)
-	count, err := s.reimRepo.CountBlockingRecords(teamID, userID)
-	if err != nil {
-		return err
-	}
-	if count > 0 {
-		return ErrMemberHasFinancialRecords
-	}
-
-	// Step 2: Cleanup non-blocking records (Pending/Rejected)
-	if err := s.reimRepo.DeleteNonBlockingRecords(teamID, userID); err != nil {
-		return err
-	}
-
-	// Step 3: Delete team_user
-	return s.repo.Delete(teamID, userID)
+// IsUserInTeam checks if a user is a member of a specific team
+func (s *TeamUserService) IsUserInTeam(teamID, userID int) (bool, error) {
+	return s.repo.IsUserInTeam(teamID, userID)
 }
 
-// CheckCanRemove returns true if the user can be removed from the team (no Approved/Paid records)
-func (s *TeamUserService) CheckCanRemove(teamID, userID int) (bool, error) {
-	count, err := s.reimRepo.CountBlockingRecords(teamID, userID)
-	if err != nil {
-		return false, err
-	}
-	return count == 0, nil
+// GetTeamsByUserID returns all teams a user belongs to
+func (s *TeamUserService) GetTeamsByUserID(userID int) ([]models.TeamUser, error) {
+	return s.repo.GetTeamsByUserID(userID)
 }

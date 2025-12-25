@@ -52,9 +52,15 @@ func Seed(db *gorm.DB, adminAccount, adminPassword string) {
 	assignPermissions(db, "Superuser", []string{"reimbursements", "events", "teams", "receipts"}, actions)
 	assignPermissions(db, "Superuser", []string{"users", "roles", "permissions", "transactions"}, []string{"read"})
 
-	// Member: Read others (except Reimbursements, Transactions)
+	//  Member: can create/read/update/delete reimbursements (but app logic may still restrict to "own")
+	assignPermissions(db, "Member", []string{"reimbursements"}, []string{"create", "read", "update", "delete"})
+
+	//  Member: can read basic resources
 	MemberReadResources := []string{"users", "roles", "permissions", "teams", "events"}
 	assignPermissions(db, "Member", MemberReadResources, []string{"read"})
+
+	// ✅ Member: can create/read/update/delete reimbursements (but later controller will restrict to "own")
+	assignPermissions(db, "Member", []string{"reimbursements"}, []string{"create", "read", "update", "delete"})
 
 	// Forbidden: None
 

@@ -50,7 +50,7 @@ func SetupRouter(db *gorm.DB, cfg *config.Config) *gin.Engine {
 	teamUserCtrl := controllers.NewTeamUserController(teamUserService)
 	eventCtrl := controllers.NewEventController(eventService)
 	transactionCtrl := controllers.NewTransactionController(transactionService)
-	reimbursementCtrl := controllers.NewReimbursementController(reimbursementService)
+	reimbursementCtrl := controllers.NewReimbursementController(reimbursementService, teamUserService)
 	receiptCtrl := controllers.NewReceiptController(receiptService)
 
 	r.GET("/ping", func(c *gin.Context) {
@@ -131,6 +131,7 @@ func SetupRouter(db *gorm.DB, cfg *config.Config) *gin.Engine {
 		api.POST("/reimbursements", middlewares.RBACMiddleware(db, "reimbursements", "create"), reimbursementCtrl.Create)
 		api.GET("/reimbursements", middlewares.RBACMiddleware(db, "reimbursements", "read"), reimbursementCtrl.GetAll)
 		api.GET("/reimbursements/pending", middlewares.RBACMiddleware(db, "reimbursements", "read"), reimbursementCtrl.GetPending)
+		api.GET("/reimbursements/my-teams", middlewares.RBACMiddleware(db, "reimbursements", "read"), reimbursementCtrl.GetMyTeams)
 		api.GET("/reimbursements/:id", middlewares.RBACMiddleware(db, "reimbursements", "read"), reimbursementCtrl.GetByID)
 		api.PUT("/reimbursements/:id", middlewares.RBACMiddleware(db, "reimbursements", "update"), reimbursementCtrl.Update)
 		api.POST("/reimbursements/:id/approve", middlewares.RBACMiddleware(db, "reimbursements", "update"), reimbursementCtrl.Approve)

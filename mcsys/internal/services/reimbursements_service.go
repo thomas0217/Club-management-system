@@ -109,12 +109,18 @@ func IsNotFound(err error) bool {
 	return errors.Is(err, gorm.ErrRecordNotFound)
 }
 
-// CountBlockingRecords counts Approved/Paid records for a user in a specific team
-func (s *ReimbursementService) CountBlockingRecords(teamID, userID int) (int64, error) {
-	return s.repo.CountBlockingRecords(teamID, userID)
+func (s *ReimbursementService) GetByAdderID(adderID uint, includeArchived bool) ([]models.Reimbursement, error) {
+	return s.repo.GetByAdderID(adderID, includeArchived)
 }
 
-// DeleteNonBlockingRecords removes Pending/Rejected records for cleanup
-func (s *ReimbursementService) DeleteNonBlockingRecords(teamID, userID int) error {
-	return s.repo.DeleteNonBlockingRecords(teamID, userID)
+func (s *ReimbursementService) IsOwner(id uint, adderID uint) (bool, error) {
+	return s.repo.IsOwner(id, adderID)
+}
+
+func (s *ReimbursementService) GetAllByAdder(adderID uint, includeArchived bool) ([]models.Reimbursement, error) {
+	return s.repo.GetAllByAdder(adderID, includeArchived)
+}
+
+func (s *ReimbursementService) GetPendingByAdder(adderID uint) ([]models.Reimbursement, error) {
+	return s.repo.GetPendingByAdder(adderID)
 }
