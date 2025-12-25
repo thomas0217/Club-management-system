@@ -1,7 +1,6 @@
 package repositories
 
 import (
-	"log"
 	"mcsys/internal/models"
 	"time"
 
@@ -111,4 +110,16 @@ func (r *ReimbursementRepository) GetPendingByAdder(adderID uint) ([]models.Reim
 		Where("adder_id = ? AND status = ? AND is_archived = ?", adderID, "Pending", false).
 		Find(&reimbursements).Error
 	return reimbursements, err
+}
+
+// HasProcessedRecordsForTeamMember checks if a user has any Approved or Paid reimbursements for a specific team
+func (r *ReimbursementRepository) HasProcessedRecordsForTeamMember(teamID, userID int) (bool, error) {
+	var count int64
+	err := r.db.Model(&models.Reimbursement{}).
+		Where("team_id = ? AND adder_id = ? AND status IN ?", teamID, userID, []string{"Approved", "Paid"}).
+		Count(&count).Error
+	if err != nil {
+		return false, err
+	}
+	return count > 0, nil
 }

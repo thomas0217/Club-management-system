@@ -47,3 +47,24 @@ func (s *TeamUserService) IsUserInTeam(teamID, userID int) (bool, error) {
 func (s *TeamUserService) GetTeamsByUserID(userID int) ([]models.TeamUser, error) {
 	return s.repo.GetTeamsByUserID(userID)
 }
+
+// CheckCanRemove checks if a user can be removed based on financial records
+func (s *TeamUserService) CheckCanRemove(teamID, userID int) (bool, error) {
+	hasRecords, err := s.reimRepo.HasProcessedRecordsForTeamMember(teamID, userID)
+	if err != nil {
+		return false, err
+	}
+	return !hasRecords, nil
+}
+
+// DeleteWithValidation checks financial records before removing a member
+func (s *TeamUserService) DeleteWithValidation(teamID, userID int) error {
+	canRemove, err := s.CheckCanRemove(teamID, userID)
+	if err != nil {
+		return err
+	}
+	if !canRemove {
+		return ErrMemberHasFinancialRecords
+	}
+	return s.Delete(teamID, userID)
+}

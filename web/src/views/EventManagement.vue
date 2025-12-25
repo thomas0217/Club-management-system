@@ -391,9 +391,9 @@
               <div class="flex justify-between items-end mb-6">
                 <div>
                   <h2 class="text-lg font-bold text-slate-800">Member Assignment Matrix</h2>
-                  <p class="text-sm text-slate-500">Manage member roles. Click + to add to a new team.</p>
+                  <p class="text-sm text-slate-500">{{ canEdit ? 'Manage member roles. Click + to add to a new team.' : 'View member assignments.' }}</p>
                 </div>
-                <div class="relative">
+                <div v-if="canEdit" class="relative">
                   <button @click="showAddMemberModal = !showAddMemberModal" class="flex items-center gap-2 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors shadow-sm text-sm font-medium">
                     <svg class="w-4 h-4" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
                       <path stroke-linecap="round" stroke-linejoin="round" d="M18 9v3m0 0v3m0-3h3m-3 0h-3m-2-5a4 4 0 11-8 0 4 4 0 018 0zM3 20a6 6 0 0112 0v1H3v-1z" />
@@ -433,7 +433,7 @@
                       <th class="px-6 py-4 text-xs font-semibold text-slate-500 uppercase tracking-wider">
                         Teams / Roles (Tags)
                       </th>
-                      <th class="px-6 py-4 text-xs font-semibold text-slate-500 uppercase tracking-wider w-16 text-center">Settings</th>
+                      <th v-if="canEdit" class="px-6 py-4 text-xs font-semibold text-slate-500 uppercase tracking-wider w-16 text-center">Settings</th>
                     </tr>
                   </thead>
                   <tbody class="divide-y divide-gray-100">
@@ -454,7 +454,7 @@
                           <template v-for="({ team, originalIndex }) in getUserTeams(user.id)" :key="team.id || originalIndex">
                             <div :class="`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium border transition-all cursor-default ${getTeamTagStyle(originalIndex)}`">
                               {{ team.name || 'Unnamed Team' }}
-                              <button @click.stop="removeUserFromTeam(user.id, originalIndex)" class="w-4 h-4 rounded-full hover:bg-black/10 flex items-center justify-center transition-colors">
+                              <button v-if="canEdit" @click.stop="removeUserFromTeam(user.id, originalIndex)" class="w-4 h-4 rounded-full hover:bg-black/10 flex items-center justify-center transition-colors">
                                 <svg class="w-3 h-3" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
                                   <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
                                 </svg>
@@ -463,7 +463,7 @@
                           </template>
                           
                           <!-- Add Role Button -->
-                          <div class="relative inline-block">
+                          <div v-if="canEdit" class="relative inline-block">
                             <button 
                               @click.stop="toggleRoleDropdown(user.id)"
                               class="w-7 h-7 rounded-full border border-dashed border-gray-300 flex items-center justify-center text-slate-400 hover:text-blue-600 hover:border-blue-400 hover:bg-blue-50 transition-all"
@@ -495,7 +495,7 @@
                           </div>
                         </div>
                       </td>
-                      <td class="px-6 py-4 text-center relative">
+                      <td v-if="canEdit" class="px-6 py-4 text-center relative">
                         <button @click.stop="toggleUserSettings(user.id)" class="text-slate-400 hover:text-slate-600 p-1 rounded hover:bg-gray-100">
                           <svg class="w-4 h-4" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
                             <path stroke-linecap="round" stroke-linejoin="round" d="M5 12h.01M12 12h.01M19 12h.01M6 12a1 1 0 11-2 0 1 1 0 012 0zm7 0a1 1 0 11-2 0 1 1 0 012 0zm7 0a1 1 0 11-2 0 1 1 0 012 0z" />
@@ -696,8 +696,28 @@ const allEventMembers = computed(() => {
 });
 
 // Filtered users for member search (only event members, search by name, school, or team name)
+// For Member role: only show users in teams that the current user belongs to
 const filteredEventMembers = computed(() => {
-  const eventMembers = allEventMembers.value;
+  let eventMembers = allEventMembers.value;
+  
+  // If user is Member role (not Admin/Superuser), filter to only show members in their teams
+  if (!canEdit.value && authStore.user?.id) {
+    const currentUserId = authStore.user.id;
+    // Get team IDs that the current user belongs to
+    const myTeamIndices = new Set<number>();
+    form.value.teams.forEach((team, idx) => {
+      if ((team.team_users || []).some(tu => tu.user_id === currentUserId)) {
+        myTeamIndices.add(idx);
+      }
+    });
+    // Filter to only show members who are in at least one of my teams
+    eventMembers = eventMembers.filter(u => {
+      return form.value.teams.some((team, idx) => 
+        myTeamIndices.has(idx) && (team.team_users || []).some(tu => tu.user_id === u.id)
+      );
+    });
+  }
+  
   if (!memberSearch.value.trim()) return eventMembers;
   const search = memberSearch.value.toLowerCase();
   return eventMembers.filter(u => {
@@ -1052,7 +1072,26 @@ async function saveEvent() {
         for (const uid of usersToRemove) {
           try {
             await api.delete(`/team-users/${teamId}/${uid}`);
-          } catch (e) {
+          } catch (e: any) {
+            // Check for 409 Conflict (member has financial records)
+            if (e.response?.status === 409) {
+              const userName = users.value.find(u => u.id === uid)?.name || 'This member';
+              await Swal.fire({
+                title: 'Unable to Remove Member',
+                text: e.response?.data?.error || `${userName} has processed financial records and cannot be removed.`,
+                icon: 'warning',
+                confirmButtonText: 'OK',
+                buttonsStyling: false,
+                customClass: {
+                  popup: 'rounded-2xl shadow-2xl',
+                  confirmButton: 'px-6 py-3 rounded-xl bg-blue-600 text-white font-semibold hover:bg-blue-700',
+                },
+              });
+              // Refresh events to restore correct state
+              await fetchEvents();
+              isSaving.value = false;
+              return; // Abort the save operation
+            }
             console.warn(`Failed to remove user ${uid} from team ${teamId}`, e);
           }
         }
