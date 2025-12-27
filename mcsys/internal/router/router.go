@@ -50,7 +50,7 @@ func SetupRouter(db *sql.DB, cfg *config.Config) *gin.Engine {
 	teamUserCtrl := controllers.NewTeamUserController(teamUserService)
 	eventCtrl := controllers.NewEventController(eventService)
 	transactionCtrl := controllers.NewTransactionController(transactionService)
-	reimbursementCtrl := controllers.NewReimbursementController(reimbursementService, teamUserService)
+	reimbursementCtrl := controllers.NewReimbursementController(reimbursementService, teamUserService, receiptService)
 	receiptCtrl := controllers.NewReceiptController(receiptService)
 
 	r.GET("/ping", func(c *gin.Context) {
@@ -145,7 +145,14 @@ func SetupRouter(db *sql.DB, cfg *config.Config) *gin.Engine {
 		api.GET("/receipts/:id", middlewares.RBACMiddleware(db, "receipts", "read"), receiptCtrl.GetByID)
 		api.PUT("/receipts/:id", middlewares.RBACMiddleware(db, "receipts", "update"), receiptCtrl.Update)
 		api.DELETE("/receipts/:id", middlewares.RBACMiddleware(db, "receipts", "delete"), receiptCtrl.Delete)
+
+		// Receipt file upload (on reimbursements)
+		api.POST("/reimbursements/:id/receipts", middlewares.RBACMiddleware(db, "receipts", "create"), reimbursementCtrl.UploadReceipt)
+		api.DELETE("/reimbursements/:id/receipts/:receipt_id", middlewares.RBACMiddleware(db, "receipts", "delete"), reimbursementCtrl.DeleteReceipt)
 	}
+
+	// Static file serving for uploaded receipts
+	r.Static("/uploads", "./uploads")
 
 	return r
 }

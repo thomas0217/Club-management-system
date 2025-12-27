@@ -4,6 +4,8 @@ import (
 	"database/sql"
 	"mcsys/internal/models"
 	"time"
+
+	"github.com/lib/pq"
 )
 
 type ReimbursementRepository struct {
@@ -121,15 +123,32 @@ func (r *ReimbursementRepository) GetAll(includeArchived bool) ([]models.Reimbur
 	defer rows.Close()
 
 	var reimbursements []models.Reimbursement
+	var reimIDs []int
+	reimMap := make(map[int]int) // reimID -> index in slice
+
 	for rows.Next() {
 		reim, err := r.scanReimbursement(rows)
 		if err != nil {
 			return nil, err
 		}
+		reim.Receipts = []models.Receipt{} // Initialize empty slice
+		reimMap[reim.ID] = len(reimbursements)
+		reimIDs = append(reimIDs, reim.ID)
 		reimbursements = append(reimbursements, reim)
 	}
 
-	return reimbursements, rows.Err()
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+
+	// Batch load receipts for all reimbursements in a single query
+	if len(reimIDs) > 0 {
+		if err := r.batchLoadReceipts(reimbursements, reimIDs, reimMap); err != nil {
+			return nil, err
+		}
+	}
+
+	return reimbursements, nil
 }
 
 func (r *ReimbursementRepository) GetPending() ([]models.Reimbursement, error) {
@@ -152,15 +171,32 @@ func (r *ReimbursementRepository) GetPending() ([]models.Reimbursement, error) {
 	defer rows.Close()
 
 	var reimbursements []models.Reimbursement
+	var reimIDs []int
+	reimMap := make(map[int]int)
+
 	for rows.Next() {
 		reim, err := r.scanReimbursement(rows)
 		if err != nil {
 			return nil, err
 		}
+		reim.Receipts = []models.Receipt{}
+		reimMap[reim.ID] = len(reimbursements)
+		reimIDs = append(reimIDs, reim.ID)
 		reimbursements = append(reimbursements, reim)
 	}
 
-	return reimbursements, rows.Err()
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+
+	// Batch load receipts
+	if len(reimIDs) > 0 {
+		if err := r.batchLoadReceipts(reimbursements, reimIDs, reimMap); err != nil {
+			return nil, err
+		}
+	}
+
+	return reimbursements, nil
 }
 
 func (r *ReimbursementRepository) GetByID(id int) (*models.Reimbursement, error) {
@@ -323,15 +359,32 @@ func (r *ReimbursementRepository) GetByAdderID(adderID uint, includeArchived boo
 	defer rows.Close()
 
 	var reimbursements []models.Reimbursement
+	var reimIDs []int
+	reimMap := make(map[int]int)
+
 	for rows.Next() {
 		reim, err := r.scanReimbursement(rows)
 		if err != nil {
 			return nil, err
 		}
+		reim.Receipts = []models.Receipt{}
+		reimMap[reim.ID] = len(reimbursements)
+		reimIDs = append(reimIDs, reim.ID)
 		reimbursements = append(reimbursements, reim)
 	}
 
-	return reimbursements, rows.Err()
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+
+	// Batch load receipts
+	if len(reimIDs) > 0 {
+		if err := r.batchLoadReceipts(reimbursements, reimIDs, reimMap); err != nil {
+			return nil, err
+		}
+	}
+
+	return reimbursements, nil
 }
 
 func (r *ReimbursementRepository) IsOwner(id uint, adderID uint) (bool, error) {
@@ -370,15 +423,32 @@ func (r *ReimbursementRepository) GetPendingByAdder(adderID uint) ([]models.Reim
 	defer rows.Close()
 
 	var reimbursements []models.Reimbursement
+	var reimIDs []int
+	reimMap := make(map[int]int)
+
 	for rows.Next() {
 		reim, err := r.scanReimbursement(rows)
 		if err != nil {
 			return nil, err
 		}
+		reim.Receipts = []models.Receipt{}
+		reimMap[reim.ID] = len(reimbursements)
+		reimIDs = append(reimIDs, reim.ID)
 		reimbursements = append(reimbursements, reim)
 	}
 
-	return reimbursements, rows.Err()
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+
+	// Batch load receipts
+	if len(reimIDs) > 0 {
+		if err := r.batchLoadReceipts(reimbursements, reimIDs, reimMap); err != nil {
+			return nil, err
+		}
+	}
+
+	return reimbursements, nil
 }
 
 // HasProcessedRecordsForTeamMember checks if a user has any Approved or Paid reimbursements for a specific team
@@ -392,4 +462,68 @@ func (r *ReimbursementRepository) HasProcessedRecordsForTeamMember(teamID, userI
 		return false, err
 	}
 	return count > 0, nil
+}
+
+// loadReceiptsForReimbursement loads all receipts for a given reimbursement ID
+func (r *ReimbursementRepository) loadReceiptsForReimbursement(reimID int) ([]models.Receipt, error) {
+	rows, err := r.db.Query(`SELECT id, path, uploaded, reim_id FROM receipts WHERE reim_id = $1 ORDER BY id`, reimID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	var receipts []models.Receipt
+	for rows.Next() {
+		var rec models.Receipt
+		var path sql.NullString
+		var uploaded sql.NullTime
+		if err := rows.Scan(&rec.ID, &path, &uploaded, &rec.ReimID); err != nil {
+			return nil, err
+		}
+		rec.Path = path.String
+		if uploaded.Valid {
+			rec.Uploaded = uploaded.Time
+		}
+		receipts = append(receipts, rec)
+	}
+
+	return receipts, rows.Err()
+}
+
+// batchLoadReceipts loads receipts for all reimbursements in a single query
+func (r *ReimbursementRepository) batchLoadReceipts(reimbursements []models.Reimbursement, reimIDs []int, reimMap map[int]int) error {
+	if len(reimIDs) == 0 {
+		return nil
+	}
+
+	rows, err := r.db.Query(`
+		SELECT id, path, uploaded, reim_id 
+		FROM receipts 
+		WHERE reim_id = ANY($1) 
+		ORDER BY reim_id, id
+	`, pq.Array(reimIDs))
+	if err != nil {
+		return err
+	}
+	defer rows.Close()
+
+	for rows.Next() {
+		var rec models.Receipt
+		var path sql.NullString
+		var uploaded sql.NullTime
+		if err := rows.Scan(&rec.ID, &path, &uploaded, &rec.ReimID); err != nil {
+			return err
+		}
+		rec.Path = path.String
+		if uploaded.Valid {
+			rec.Uploaded = uploaded.Time
+		}
+
+		// Add to the correct reimbursement
+		if idx, ok := reimMap[rec.ReimID]; ok {
+			reimbursements[idx].Receipts = append(reimbursements[idx].Receipts, rec)
+		}
+	}
+
+	return rows.Err()
 }

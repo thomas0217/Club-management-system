@@ -74,3 +74,29 @@ func (r *ReceiptRepository) Delete(id int) error {
 	_, err := r.db.Exec(`DELETE FROM receipts WHERE id = $1`, id)
 	return err
 }
+
+// GetByReimID returns all receipts for a given reimbursement
+func (r *ReceiptRepository) GetByReimID(reimID int) ([]models.Receipt, error) {
+	rows, err := r.db.Query(`SELECT id, path, uploaded, reim_id FROM receipts WHERE reim_id = $1 ORDER BY id`, reimID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	var receipts []models.Receipt
+	for rows.Next() {
+		var rec models.Receipt
+		var path sql.NullString
+		var uploaded sql.NullTime
+		if err := rows.Scan(&rec.ID, &path, &uploaded, &rec.ReimID); err != nil {
+			return nil, err
+		}
+		rec.Path = path.String
+		if uploaded.Valid {
+			rec.Uploaded = uploaded.Time
+		}
+		receipts = append(receipts, rec)
+	}
+
+	return receipts, rows.Err()
+}

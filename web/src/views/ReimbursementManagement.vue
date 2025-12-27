@@ -161,6 +161,16 @@
                 <td class="px-6 py-4 text-right" @click.stop>
                   <div class="flex items-center justify-end gap-2">
 
+                    <!-- Receipt icon - show if receipts exist -->
+                    <button
+                      v-if="r.receipts && r.receipts.length > 0"
+                      @click="r.receipts[0] && viewReceipt(r.receipts[0])"
+                      class="w-8 h-8 flex items-center justify-center text-slate-400 hover:text-amber-600 hover:bg-amber-50 rounded-lg transition-colors"
+                      :title="r.receipts.length + ' receipt(s)'"
+                    >
+                      <i data-lucide="paperclip" class="w-4 h-4 pointer-events-none"></i>
+                    </button>
+
                     <!--OLD:
                     <button @click="openModal(r)" class="p-2 text-slate-400 hover:text-blue-600 hover:bg-blue-50 rounded-lg transition-colors" title="Edit">
                       <i data-lucide="edit-2" class="w-4 h-4"></i>
@@ -338,6 +348,57 @@
                 Pending
               </div>
             </div>
+
+            <!-- Receipt Upload Section -->
+            <div>
+              <label class="block text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1.5">
+                Receipts / Attachments
+              </label>
+              
+              <!-- Existing receipts (when editing) -->
+              <div v-if="existingReceipts.length > 0" class="flex flex-wrap gap-2 mb-3">
+                <div v-for="receipt in existingReceipts" :key="receipt.id" class="relative group">
+                  <a :href="getReceiptUrl(receipt.path)" target="_blank" class="block">
+                    <div v-if="isImagePath(receipt.path)" 
+                         class="w-16 h-16 bg-slate-100 rounded-lg overflow-hidden border border-gray-200">
+                      <img :src="getReceiptUrl(receipt.path)" class="w-full h-full object-cover" />
+                    </div>
+                    <div v-else class="w-16 h-16 bg-slate-100 rounded-lg flex items-center justify-center border border-gray-200">
+                      <i data-lucide="file-text" class="w-6 h-6 text-slate-500"></i>
+                    </div>
+                  </a>
+                  <button type="button" @click.prevent="deleteExistingReceipt(receipt.id)"
+                          class="absolute -top-1.5 -right-1.5 w-5 h-5 bg-red-500 text-white rounded-full flex items-center justify-center text-xs opacity-0 group-hover:opacity-100 transition-opacity">
+                    ×
+                  </button>
+                </div>
+              </div>
+              
+              <!-- New file preview -->
+              <div v-if="selectedFiles.length > 0" class="flex flex-wrap gap-2 mb-3">
+                <div v-for="(file, idx) in selectedFiles" :key="idx" class="relative group">
+                  <div v-if="isImageFile(file)" class="w-16 h-16 bg-slate-100 rounded-lg overflow-hidden border border-gray-200">
+                    <img :src="getFilePreviewUrl(file)" class="w-full h-full object-cover" />
+                  </div>
+                  <div v-else class="w-16 h-16 bg-slate-100 rounded-lg flex items-center justify-center border border-gray-200">
+                    <i data-lucide="file-text" class="w-6 h-6 text-slate-500"></i>
+                  </div>
+                  <button type="button" @click.prevent="removeSelectedFile(idx)"
+                          class="absolute -top-1.5 -right-1.5 w-5 h-5 bg-red-500 text-white rounded-full flex items-center justify-center text-xs opacity-0 group-hover:opacity-100 transition-opacity">
+                    ×
+                  </button>
+                  <div class="text-xs text-slate-500 truncate w-16 text-center mt-1">{{ file.name.slice(0, 8) }}...</div>
+                </div>
+              </div>
+              
+              <!-- File input -->
+              <label class="flex items-center gap-2 px-4 py-2 bg-slate-50 border border-gray-200 border-dashed rounded-lg cursor-pointer hover:bg-slate-100 transition-colors">
+                <i data-lucide="upload" class="w-4 h-4 text-slate-400"></i>
+                <span class="text-sm text-slate-500">Click to upload receipts (JPG, PNG, PDF)</span>
+                <input type="file" accept="image/*,application/pdf" multiple @change="handleFileSelect" class="hidden" />
+              </label>
+              <p class="text-xs text-slate-400 mt-1">Max 5MB per file</p>
+            </div>
             <button type="submit" class="w-full py-2.5 bg-blue-600 text-white rounded-lg font-medium hover:bg-blue-700 shadow-sm transition-colors mt-2">
               Submit Request
             </button>
@@ -351,7 +412,7 @@
 <script setup lang="ts">
 import { ref, onMounted, computed } from 'vue';
 import api from '../api/axios';
-import type { Reimbursement, Event, Team, TeamUser } from '../types';
+import type { Reimbursement, Event as EventModel, Team, TeamUser, Receipt } from '../types';
 import { useAuthStore } from '../stores/auth';
 import { useLucideIcons } from '../composables/useLucideIcons';
 import Swal from 'sweetalert2';
@@ -359,7 +420,7 @@ import Swal from 'sweetalert2';
 useLucideIcons();
 
 const reimbursements = ref<Reimbursement[]>([]);
-const events = ref<Event[]>([]);
+const events = ref<EventModel[]>([]);
 const teams = ref<Team[]>([]);
 const myTeams = ref<TeamUser[]>([]); // Teams the current user belongs to
 const loading = ref<boolean>(true);
@@ -381,6 +442,10 @@ const form = ref({
   event_id: 0,
   team_id: 0,
 });
+
+// Receipt upload state
+const selectedFiles = ref<File[]>([]);
+const existingReceipts = ref<Receipt[]>([]);
 
 const isEditing = computed(() => !!editingId.value);
 
@@ -700,6 +765,8 @@ async function openModal(reim?: Reimbursement) {
       event_id: reim.event_id || 0,
       team_id: reim.team_id || 0,
     }
+    // Load existing receipts for editing
+    existingReceipts.value = reim.receipts || [];
   } else {
     editingId.value = null
     form.value = {
@@ -711,17 +778,121 @@ async function openModal(reim?: Reimbursement) {
       event_id: 0,
       team_id: 0,
     }
+    existingReceipts.value = [];
   }
+  selectedFiles.value = [];
   showModal.value = true
 }
 
+// ========== Receipt Functions ==========
 
+function viewReceipt(receipt: Receipt) {
+  const url = getReceiptUrl(receipt.path);
+  window.open(url, '_blank');
+}
 
+// ========== Receipt Upload Functions ==========
+
+function handleFileSelect(event: Event) {
+  const input = event.target as HTMLInputElement;
+  if (input.files) {
+    const newFiles = Array.from(input.files);
+    // Validate file size (5MB limit)
+    const validFiles = newFiles.filter(file => {
+      if (file.size > 5 * 1024 * 1024) {
+        Swal.fire({
+          title: 'File Too Large',
+          text: `${file.name} exceeds 5MB limit`,
+          icon: 'warning',
+          confirmButtonText: 'OK',
+          buttonsStyling: false,
+          customClass: {
+            popup: 'rounded-2xl shadow-2xl',
+            confirmButton: 'px-6 py-3 rounded-xl bg-blue-600 text-white font-semibold hover:bg-blue-700',
+          },
+        });
+        return false;
+      }
+      return true;
+    });
+    selectedFiles.value = [...selectedFiles.value, ...validFiles];
+  }
+  // Reset input to allow selecting the same file again
+  input.value = '';
+}
+
+function removeSelectedFile(index: number) {
+  selectedFiles.value.splice(index, 1);
+}
+
+function isImageFile(file: File): boolean {
+  return file.type.startsWith('image/');
+}
+
+function isImagePath(path: string): boolean {
+  const ext = path.toLowerCase().split('.').pop();
+  return ['jpg', 'jpeg', 'png', 'gif', 'webp'].includes(ext || '');
+}
+
+function getFilePreviewUrl(file: File): string {
+  return URL.createObjectURL(file);
+}
+
+function getReceiptUrl(path: string): string {
+  // Path is like /uploads/receipts/xxx.pdf - serve from backend
+  return `http://localhost:8080${path}`;
+}
+
+async function deleteExistingReceipt(receiptId: number) {
+  if (!editingId.value) return;
   
+  const ok = await confirmDanger(
+    'Delete Receipt?',
+    'This will permanently remove the receipt file.',
+    'Delete'
+  );
+  if (!ok) return;
+
+  try {
+    await api.delete(`/reimbursements/${editingId.value}/receipts/${receiptId}`);
+    existingReceipts.value = existingReceipts.value.filter(r => r.id !== receiptId);
+  } catch (err) {
+    console.error('Failed to delete receipt', err);
+    await Swal.fire({
+      title: 'Error',
+      text: 'Failed to delete receipt',
+      icon: 'error',
+      confirmButtonText: 'OK',
+      buttonsStyling: false,
+      customClass: {
+        popup: 'rounded-2xl shadow-2xl',
+        confirmButton: 'px-6 py-3 rounded-xl bg-blue-600 text-white font-semibold hover:bg-blue-700',
+      },
+    });
+  }
+}
+
+async function uploadReceipts(reimId: number) {
+  for (const file of selectedFiles.value) {
+    const formData = new FormData();
+    formData.append('file', file);
+    
+    try {
+      await api.post(`/reimbursements/${reimId}/receipts`, formData, {
+        headers: { 'Content-Type': 'multipart/form-data' }
+      });
+    } catch (err) {
+      console.error(`Failed to upload ${file.name}`, err);
+    }
+  }
+  selectedFiles.value = [];
+}
 
 function closeModal() {
   showModal.value = false;
   editingId.value = null;
+  selectedFiles.value = [];
+  existingReceipts.value = [];
 }
 
 function filterTeams() {
@@ -744,11 +915,19 @@ async function saveReimbursement() {
       //adder_id: authStore.user?.id,
     };
 
+    let reimId = editingId.value;
     if (isEditing.value) {
       await api.put(`/reimbursements/${editingId.value}`, payload);
     } else {
-      await api.post('/reimbursements', payload);
+      const res = await api.post('/reimbursements', payload);
+      reimId = res.data.id;
     }
+
+    // Upload any selected files
+    if (selectedFiles.value.length > 0 && reimId) {
+      await uploadReceipts(reimId);
+    }
+
     await fetchReimbursements();
     closeModal();
   } catch (err: any) {
