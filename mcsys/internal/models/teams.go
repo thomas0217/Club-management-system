@@ -1,12 +1,12 @@
 package models
 
 type Team struct {
-	ID     int     `gorm:"primaryKey" json:"id"`
+	ID     int     `json:"id"`
 	Name   string  `json:"name"`
 	Budget float64 `json:"budget"`
 
 	EventID int   `json:"event_id"`
-	Event   Event `gorm:"foreignKey:EventID" json:"event"`
+	Event   Event `json:"event,omitempty"`
 
-	TeamUsers []TeamUser `json:"team_users"`
+	TeamUsers []TeamUser `json:"team_users,omitempty"`
 }

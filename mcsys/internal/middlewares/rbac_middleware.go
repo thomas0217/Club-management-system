@@ -1,13 +1,13 @@
 package middlewares
 
 import (
+	"database/sql"
 	"net/http"
 
 	"github.com/gin-gonic/gin"
-	"gorm.io/gorm"
 )
 
-func RBACMiddleware(db *gorm.DB, target string, action string) gin.HandlerFunc {
+func RBACMiddleware(db *sql.DB, target string, action string) gin.HandlerFunc {
 	return func(c *gin.Context) {
 		roleID, exists := c.Get("roleID")
 		if !exists {
@@ -17,11 +17,12 @@ func RBACMiddleware(db *gorm.DB, target string, action string) gin.HandlerFunc {
 		}
 
 		// Check if the role has the required permission
-		var count int64
-		err := db.Table("permission_roles").
-			Joins("JOIN permissions ON permissions.id = permission_roles.permission_id").
-			Where("permission_roles.role_id = ? AND permissions.target = ? AND permissions.action = ?", roleID, target, action).
-			Count(&count).Error
+		var count int
+		err := db.QueryRow(`
+			SELECT COUNT(*) FROM permission_roles pr
+			JOIN permissions p ON p.id = pr.permission_id
+			WHERE pr.role_id = $1 AND p.target = $2 AND p.action = $3
+		`, roleID, target, action).Scan(&count)
 
 		if err != nil {
 			c.JSON(http.StatusInternalServerError, gin.H{"error": "Database error checking permissions"})

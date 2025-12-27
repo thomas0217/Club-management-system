@@ -3,26 +3,26 @@ package models
 import "time"
 
 type Reimbursement struct {
-	ID        int       `gorm:"primaryKey" json:"id"`
+	ID        int       `json:"id"`
 	Content   string    `json:"content"`
 	Amount    float64   `json:"amount"`
 	Status    string    `json:"status"`
 	CreatedAt time.Time `json:"created_at"`
 
 	AdderID int  `json:"adder_id"`
-	Adder   User `json:"adder" gorm:"foreignKey:AdderID"`
+	Adder   User `json:"adder,omitempty"`
 
 	ReimType string `json:"reim_type"`
 	Purpose  string `json:"purpose"`
 
 	TeamID *int `json:"team_id"`
-	Team   Team `gorm:"foreignKey:TeamID" json:"team"`
+	Team   Team `json:"team,omitempty"`
 
 	EventID *int  `json:"event_id"`
-	Event   Event `gorm:"foreignKey:EventID" json:"event"`
+	Event   Event `json:"event,omitempty"`
 
-	Receipts []Receipt `json:"receipts" gorm:"foreignKey:ReimID"`
+	Receipts []Receipt `json:"receipts,omitempty"`
 
-	IsArchived bool       `json:"isArchived" gorm:"column:is_archived;default:false"`
-	ArchivedAt *time.Time `json:"archivedAt" gorm:"column:archived_at"`
+	IsArchived bool       `json:"isArchived"`
+	ArchivedAt *time.Time `json:"archivedAt"`
 }

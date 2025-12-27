@@ -1,7 +1,7 @@
 package models
 
 type User struct {
-	ID          int    `gorm:"primaryKey" json:"id"`
+	ID          int    `json:"id"`
 	Name        string `json:"name"`
 	School      string `json:"school"`
 	LeaderTitle string `json:"leader_title"`
@@ -10,5 +10,5 @@ type User struct {
 	BankAccount string `json:"bank_account"`
 
 	RoleID int  `json:"role_id"`
-	Role   Role `gorm:"foreignKey:RoleID" json:"role"`
+	Role   Role `json:"role"`
 }

@@ -1,123 +1,393 @@
 package repositories
 
 import (
+	"database/sql"
 	"mcsys/internal/models"
 	"time"
-
-	"gorm.io/gorm"
 )
 
 type ReimbursementRepository struct {
-	db *gorm.DB
+	db *sql.DB
 }
 
-func NewReimbursementRepository(db *gorm.DB) *ReimbursementRepository {
+func NewReimbursementRepository(db *sql.DB) *ReimbursementRepository {
 	return &ReimbursementRepository{db: db}
 }
 
 func (r *ReimbursementRepository) Create(reimbursement *models.Reimbursement) error {
-	return r.db.Create(reimbursement).Error
+	err := r.db.QueryRow(`
+		INSERT INTO reimbursements (content, amount, status, created_at, adder_id, reim_type, purpose, team_id, event_id, is_archived, archived_at)
+		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
+		RETURNING id
+	`, reimbursement.Content, reimbursement.Amount, reimbursement.Status, reimbursement.CreatedAt,
+		reimbursement.AdderID, reimbursement.ReimType, reimbursement.Purpose, reimbursement.TeamID,
+		reimbursement.EventID, reimbursement.IsArchived, reimbursement.ArchivedAt).Scan(&reimbursement.ID)
+	return err
 }
 
-/*
-	 OLD VERSION
-		func (r *ReimbursementRepository) GetAll() ([]models.Reimbursement, error) {
-			var reimbursements []models.Reimbursement
-			err := r.db.Preload("Adder").Preload("Team").Preload("Event").Find(&reimbursements).Error
-			return reimbursements, err
-		}
-*/
-func (r *ReimbursementRepository) GetAll(includeArchived bool) ([]models.Reimbursement, error) {
-	var reimbursements []models.Reimbursement
+func (r *ReimbursementRepository) scanReimbursement(rows *sql.Rows) (models.Reimbursement, error) {
+	var reim models.Reimbursement
+	var content, status, reimType, purpose sql.NullString
+	var createdAt, archivedAt sql.NullTime
+	var adderID, teamID, eventID sql.NullInt64
+	var adderName, adderAccount sql.NullString
+	var teamDbID sql.NullInt64
+	var teamName sql.NullString
+	var teamBudget sql.NullFloat64
+	var eventDbID sql.NullInt64
+	var eventName sql.NullString
 
-	q := r.db.Preload("Adder").Preload("Team").Preload("Event").Model(&models.Reimbursement{})
-	if !includeArchived {
-		q = q.Where("is_archived = ?", false)
+	err := rows.Scan(
+		&reim.ID, &content, &reim.Amount, &status, &createdAt, &adderID, &reimType, &purpose,
+		&teamID, &eventID, &reim.IsArchived, &archivedAt,
+		&adderID, &adderName, &adderAccount,
+		&teamDbID, &teamName, &teamBudget,
+		&eventDbID, &eventName,
+	)
+	if err != nil {
+		return reim, err
 	}
 
-	err := q.Find(&reimbursements).Error
-	return reimbursements, err
+	reim.Content = content.String
+	reim.Status = status.String
+	reim.ReimType = reimType.String
+	reim.Purpose = purpose.String
+
+	if createdAt.Valid {
+		reim.CreatedAt = createdAt.Time
+	}
+	if archivedAt.Valid {
+		reim.ArchivedAt = &archivedAt.Time
+	}
+	if adderID.Valid {
+		reim.AdderID = int(adderID.Int64)
+	}
+	if teamID.Valid {
+		tid := int(teamID.Int64)
+		reim.TeamID = &tid
+	}
+	if eventID.Valid {
+		eid := int(eventID.Int64)
+		reim.EventID = &eid
+	}
+
+	if adderID.Valid {
+		reim.Adder = models.User{
+			ID:      int(adderID.Int64),
+			Name:    adderName.String,
+			Account: adderAccount.String,
+		}
+	}
+
+	if teamDbID.Valid {
+		reim.Team = models.Team{
+			ID:     int(teamDbID.Int64),
+			Name:   teamName.String,
+			Budget: teamBudget.Float64,
+		}
+	}
+
+	if eventDbID.Valid {
+		reim.Event = models.Event{
+			ID:   int(eventDbID.Int64),
+			Name: eventName.String,
+		}
+	}
+
+	return reim, nil
+}
+
+func (r *ReimbursementRepository) GetAll(includeArchived bool) ([]models.Reimbursement, error) {
+	query := `
+		SELECT r.id, r.content, r.amount, r.status, r.created_at, r.adder_id, r.reim_type, r.purpose,
+		       r.team_id, r.event_id, r.is_archived, r.archived_at,
+		       u.id, u.name, u.account,
+		       t.id, t.name, t.budget,
+		       e.id, e.name
+		FROM reimbursements r
+		LEFT JOIN users u ON r.adder_id = u.id
+		LEFT JOIN teams t ON r.team_id = t.id
+		LEFT JOIN events e ON r.event_id = e.id
+	`
+	if !includeArchived {
+		query += ` WHERE r.is_archived = false`
+	}
+	query += ` ORDER BY r.id`
+
+	rows, err := r.db.Query(query)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	var reimbursements []models.Reimbursement
+	for rows.Next() {
+		reim, err := r.scanReimbursement(rows)
+		if err != nil {
+			return nil, err
+		}
+		reimbursements = append(reimbursements, reim)
+	}
+
+	return reimbursements, rows.Err()
 }
 
 func (r *ReimbursementRepository) GetPending() ([]models.Reimbursement, error) {
+	rows, err := r.db.Query(`
+		SELECT r.id, r.content, r.amount, r.status, r.created_at, r.adder_id, r.reim_type, r.purpose,
+		       r.team_id, r.event_id, r.is_archived, r.archived_at,
+		       u.id, u.name, u.account,
+		       t.id, t.name, t.budget,
+		       e.id, e.name
+		FROM reimbursements r
+		LEFT JOIN users u ON r.adder_id = u.id
+		LEFT JOIN teams t ON r.team_id = t.id
+		LEFT JOIN events e ON r.event_id = e.id
+		WHERE r.status = 'Pending'
+		ORDER BY r.id
+	`)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
 	var reimbursements []models.Reimbursement
-	err := r.db.Preload("Adder").Preload("Team").Preload("Event").Where("status = ?", "Pending").Find(&reimbursements).Error
-	return reimbursements, err
+	for rows.Next() {
+		reim, err := r.scanReimbursement(rows)
+		if err != nil {
+			return nil, err
+		}
+		reimbursements = append(reimbursements, reim)
+	}
+
+	return reimbursements, rows.Err()
 }
 
 func (r *ReimbursementRepository) GetByID(id int) (*models.Reimbursement, error) {
-	var reimbursement models.Reimbursement
-	err := r.db.Preload("Adder").Preload("Team").Preload("Event").Preload("Receipts").First(&reimbursement, id).Error
-	return &reimbursement, err
+	var reim models.Reimbursement
+	var content, status, reimType, purpose sql.NullString
+	var createdAt, archivedAt sql.NullTime
+	var adderID, teamID, eventID sql.NullInt64
+	var adderName, adderAccount sql.NullString
+	var teamDbID sql.NullInt64
+	var teamName sql.NullString
+	var teamBudget sql.NullFloat64
+	var eventDbID sql.NullInt64
+	var eventName sql.NullString
+
+	err := r.db.QueryRow(`
+		SELECT r.id, r.content, r.amount, r.status, r.created_at, r.adder_id, r.reim_type, r.purpose,
+		       r.team_id, r.event_id, r.is_archived, r.archived_at,
+		       u.id, u.name, u.account,
+		       t.id, t.name, t.budget,
+		       e.id, e.name
+		FROM reimbursements r
+		LEFT JOIN users u ON r.adder_id = u.id
+		LEFT JOIN teams t ON r.team_id = t.id
+		LEFT JOIN events e ON r.event_id = e.id
+		WHERE r.id = $1
+	`, id).Scan(
+		&reim.ID, &content, &reim.Amount, &status, &createdAt, &adderID, &reimType, &purpose,
+		&teamID, &eventID, &reim.IsArchived, &archivedAt,
+		&adderID, &adderName, &adderAccount,
+		&teamDbID, &teamName, &teamBudget,
+		&eventDbID, &eventName,
+	)
+	if err != nil {
+		return nil, err
+	}
+
+	reim.Content = content.String
+	reim.Status = status.String
+	reim.ReimType = reimType.String
+	reim.Purpose = purpose.String
+
+	if createdAt.Valid {
+		reim.CreatedAt = createdAt.Time
+	}
+	if archivedAt.Valid {
+		reim.ArchivedAt = &archivedAt.Time
+	}
+	if adderID.Valid {
+		reim.AdderID = int(adderID.Int64)
+	}
+	if teamID.Valid {
+		tid := int(teamID.Int64)
+		reim.TeamID = &tid
+	}
+	if eventID.Valid {
+		eid := int(eventID.Int64)
+		reim.EventID = &eid
+	}
+
+	if adderID.Valid {
+		reim.Adder = models.User{
+			ID:      int(adderID.Int64),
+			Name:    adderName.String,
+			Account: adderAccount.String,
+		}
+	}
+
+	if teamDbID.Valid {
+		reim.Team = models.Team{
+			ID:     int(teamDbID.Int64),
+			Name:   teamName.String,
+			Budget: teamBudget.Float64,
+		}
+	}
+
+	if eventDbID.Valid {
+		reim.Event = models.Event{
+			ID:   int(eventDbID.Int64),
+			Name: eventName.String,
+		}
+	}
+
+	// Get receipts for this reimbursement
+	receiptRows, err := r.db.Query(`SELECT id, path, uploaded, reim_id FROM receipts WHERE reim_id = $1 ORDER BY id`, id)
+	if err != nil {
+		return nil, err
+	}
+	defer receiptRows.Close()
+
+	reim.Receipts = []models.Receipt{}
+	for receiptRows.Next() {
+		var rec models.Receipt
+		var path sql.NullString
+		var uploaded sql.NullTime
+		if err := receiptRows.Scan(&rec.ID, &path, &uploaded, &rec.ReimID); err != nil {
+			return nil, err
+		}
+		rec.Path = path.String
+		if uploaded.Valid {
+			rec.Uploaded = uploaded.Time
+		}
+		reim.Receipts = append(reim.Receipts, rec)
+	}
+
+	return &reim, nil
 }
 
 func (r *ReimbursementRepository) Update(reimbursement *models.Reimbursement) error {
-	return r.db.Save(reimbursement).Error
+	_, err := r.db.Exec(`
+		UPDATE reimbursements 
+		SET content = $1, amount = $2, status = $3, created_at = $4, adder_id = $5, 
+		    reim_type = $6, purpose = $7, team_id = $8, event_id = $9, is_archived = $10, archived_at = $11
+		WHERE id = $12
+	`, reimbursement.Content, reimbursement.Amount, reimbursement.Status, reimbursement.CreatedAt,
+		reimbursement.AdderID, reimbursement.ReimType, reimbursement.Purpose, reimbursement.TeamID,
+		reimbursement.EventID, reimbursement.IsArchived, reimbursement.ArchivedAt, reimbursement.ID)
+	return err
 }
 
 func (r *ReimbursementRepository) Delete(id int) error {
-	return r.db.Delete(&models.Reimbursement{}, id).Error
+	_, err := r.db.Exec(`DELETE FROM reimbursements WHERE id = $1`, id)
+	return err
 }
 
 func (r *ReimbursementRepository) SetArchived(id int, archived bool) error {
-	updates := map[string]any{
-		"is_archived": archived,
-	}
-
+	var archivedAt interface{}
 	if archived {
-		updates["archived_at"] = time.Now()
+		archivedAt = time.Now()
 	} else {
-		updates["archived_at"] = nil
+		archivedAt = nil
 	}
 
-	return r.db.Model(&models.Reimbursement{}).Where("id = ?", id).Updates(updates).Error
+	_, err := r.db.Exec(`UPDATE reimbursements SET is_archived = $1, archived_at = $2 WHERE id = $3`,
+		archived, archivedAt, id)
+	return err
 }
 
-// NEW: only mine
 func (r *ReimbursementRepository) GetByAdderID(adderID uint, includeArchived bool) ([]models.Reimbursement, error) {
-	var rs []models.Reimbursement
-	q := r.db.Preload("Adder").Preload("Team").Preload("Event").
-		Where("adder_id = ?", adderID)
+	query := `
+		SELECT r.id, r.content, r.amount, r.status, r.created_at, r.adder_id, r.reim_type, r.purpose,
+		       r.team_id, r.event_id, r.is_archived, r.archived_at,
+		       u.id, u.name, u.account,
+		       t.id, t.name, t.budget,
+		       e.id, e.name
+		FROM reimbursements r
+		LEFT JOIN users u ON r.adder_id = u.id
+		LEFT JOIN teams t ON r.team_id = t.id
+		LEFT JOIN events e ON r.event_id = e.id
+		WHERE r.adder_id = $1
+	`
 	if !includeArchived {
-		q = q.Where("is_archived = ?", false)
+		query += ` AND r.is_archived = false`
 	}
-	err := q.Find(&rs).Error
-	return rs, err
+	query += ` ORDER BY r.id`
+
+	rows, err := r.db.Query(query, adderID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	var reimbursements []models.Reimbursement
+	for rows.Next() {
+		reim, err := r.scanReimbursement(rows)
+		if err != nil {
+			return nil, err
+		}
+		reimbursements = append(reimbursements, reim)
+	}
+
+	return reimbursements, rows.Err()
 }
 
-// NEW: owner check
 func (r *ReimbursementRepository) IsOwner(id uint, adderID uint) (bool, error) {
-	var cnt int64
-	err := r.db.Model(&models.Reimbursement{}).
-		Where("id = ? AND adder_id = ?", id, adderID).
-		Count(&cnt).Error
-	return cnt > 0, err
+	var count int
+	err := r.db.QueryRow(`
+		SELECT COUNT(*) FROM reimbursements 
+		WHERE id = $1 AND adder_id = $2
+	`, id, adderID).Scan(&count)
+	if err != nil {
+		return false, err
+	}
+	return count > 0, nil
 }
 
 func (r *ReimbursementRepository) GetAllByAdder(adderID uint, includeArchived bool) ([]models.Reimbursement, error) {
-	var reimbursements []models.Reimbursement
-	q := r.db.Preload("Adder").Preload("Team").Preload("Event").Where("adder_id = ?", adderID)
-	if !includeArchived {
-		q = q.Where("is_archived = ?", false)
-	}
-	err := q.Find(&reimbursements).Error
-	return reimbursements, err
+	return r.GetByAdderID(adderID, includeArchived)
 }
 
 func (r *ReimbursementRepository) GetPendingByAdder(adderID uint) ([]models.Reimbursement, error) {
+	rows, err := r.db.Query(`
+		SELECT r.id, r.content, r.amount, r.status, r.created_at, r.adder_id, r.reim_type, r.purpose,
+		       r.team_id, r.event_id, r.is_archived, r.archived_at,
+		       u.id, u.name, u.account,
+		       t.id, t.name, t.budget,
+		       e.id, e.name
+		FROM reimbursements r
+		LEFT JOIN users u ON r.adder_id = u.id
+		LEFT JOIN teams t ON r.team_id = t.id
+		LEFT JOIN events e ON r.event_id = e.id
+		WHERE r.adder_id = $1 AND r.status = 'Pending' AND r.is_archived = false
+		ORDER BY r.id
+	`, adderID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
 	var reimbursements []models.Reimbursement
-	err := r.db.Preload("Adder").Preload("Team").Preload("Event").
-		Where("adder_id = ? AND status = ? AND is_archived = ?", adderID, "Pending", false).
-		Find(&reimbursements).Error
-	return reimbursements, err
+	for rows.Next() {
+		reim, err := r.scanReimbursement(rows)
+		if err != nil {
+			return nil, err
+		}
+		reimbursements = append(reimbursements, reim)
+	}
+
+	return reimbursements, rows.Err()
 }
 
 // HasProcessedRecordsForTeamMember checks if a user has any Approved or Paid reimbursements for a specific team
 func (r *ReimbursementRepository) HasProcessedRecordsForTeamMember(teamID, userID int) (bool, error) {
-	var count int64
-	err := r.db.Model(&models.Reimbursement{}).
-		Where("team_id = ? AND adder_id = ? AND status IN ?", teamID, userID, []string{"Approved", "Paid"}).
-		Count(&count).Error
+	var count int
+	err := r.db.QueryRow(`
+		SELECT COUNT(*) FROM reimbursements 
+		WHERE team_id = $1 AND adder_id = $2 AND status IN ('Approved', 'Paid')
+	`, teamID, userID).Scan(&count)
 	if err != nil {
 		return false, err
 	}

@@ -1,12 +1,11 @@
 package services
 
 import (
+	"database/sql"
 	"errors"
 	"mcsys/internal/config"
 	"mcsys/internal/models"
 	"mcsys/internal/repositories"
-
-	"gorm.io/gorm"
 )
 
 type ReimbursementService struct {
@@ -106,7 +105,7 @@ func (s *ReimbursementService) UnarchiveByID(id int) error {
 }
 
 func IsNotFound(err error) bool {
-	return errors.Is(err, gorm.ErrRecordNotFound)
+	return errors.Is(err, sql.ErrNoRows)
 }
 
 func (s *ReimbursementService) GetByAdderID(adderID uint, includeArchived bool) ([]models.Reimbursement, error) {

@@ -1,10 +1,10 @@
 package models
 
 type Permission struct {
-	ID          int    `gorm:"primaryKey" json:"id"`
-	Target      string `json:"target"` // e.g., "users", "events"
-	Action      string `json:"action"` // e.g., "read", "create", "update", "delete"
+	ID          int    `json:"id"`
+	Target      string `json:"target"`
+	Action      string `json:"action"`
 	Description string `json:"description"`
 
-	PermissionRoles []PermissionRole `json:"permission_roles"`
+	PermissionRoles []PermissionRole `json:"permission_roles,omitempty"`
 }
