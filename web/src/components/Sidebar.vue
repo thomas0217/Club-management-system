@@ -65,7 +65,6 @@
       
 
       <router-link 
-        v-if="authStore.canManageTransactions"
         to="/transactions" 
         class="nav-item flex items-center gap-3 px-4 py-3 rounded-lg transition-colors"
         :class="$route.path.startsWith('/transactions') ? 'bg-blue-50 text-blue-600' : 'text-slate-500 hover:bg-slate-50 hover:text-blue-600'"

@@ -126,9 +126,15 @@ func (r *ReimbursementRepository) GetAll(includeArchived bool) ([]models.Reimbur
 	var reimIDs []int
 	reimMap := make(map[int]int) // reimID -> index in slice
 
-	q := r.db.Preload("Adder").Preload("Team").Preload("Event").Preload("Receipts").Model(&models.Reimbursement{})
-	if !includeArchived {
-		q = q.Where("is_archived = ?", false)
+	for rows.Next() {
+		reim, err := r.scanReimbursement(rows)
+		if err != nil {
+			return nil, err
+		}
+		reim.Receipts = []models.Receipt{} // Initialize empty slice
+		reimMap[reim.ID] = len(reimbursements)
+		reimIDs = append(reimIDs, reim.ID)
+		reimbursements = append(reimbursements, reim)
 	}
 
 	if err := rows.Err(); err != nil {

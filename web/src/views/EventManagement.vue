@@ -39,7 +39,7 @@
     <div class="flex-1 overflow-auto p-8 bg-slate-50">
       <!-- Event Cards Grid -->
       <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-        <div v-for="event in filteredEvents" :key="event.id" class="bg-white rounded-xl p-5 border border-gray-200 shadow-sm hover:shadow-md transition-all group relative cursor-pointer" @click="openEditPanel(event)">
+        <div v-for="event in events" :key="event.id" class="bg-white rounded-xl p-5 border border-gray-200 shadow-sm hover:shadow-md transition-all group relative cursor-pointer" @click="openEditPanel(event)">
           <!-- Delete Action -->
           <div class="absolute top-4 right-4 opacity-0 group-hover:opacity-100 transition-opacity" @click.stop>
             <button v-if="canEdit" @click="confirmDeleteEvent(event)" class="p-1.5 text-slate-400 hover:text-rose-600 rounded hover:bg-rose-50" title="Delete Event">
@@ -62,12 +62,11 @@
           <div class="flex items-center justify-between pt-3 border-t border-gray-100">
             <div class="flex flex-wrap gap-1">
               <template v-if="event.teams && event.teams.length">
-                <!-- For Members, only show teams they belong to in the card preview summary -->
-                <span v-for="team in (canEdit ? event.teams.slice(0, 2) : event.teams.filter(t => (t.team_users || []).some(tu => tu.user_id === authStore.user?.id)).slice(0, 2))" :key="team.id" class="text-xs bg-slate-100 text-slate-600 px-2 py-0.5 rounded-full">
+                <span v-for="team in event.teams.slice(0, 2)" :key="team.id" class="text-xs bg-slate-100 text-slate-600 px-2 py-0.5 rounded-full">
                   {{ team.name.length > 8 ? team.name.slice(0, 8) + '…' : team.name }}
                 </span>
-                <span v-if="(canEdit ? event.teams.length : event.teams.filter(t => (t.team_users || []).some(tu => tu.user_id === authStore.user?.id)).length) > 2" class="text-xs text-slate-400">
-                  +{{ (canEdit ? event.teams.length : event.teams.filter(t => (t.team_users || []).some(tu => tu.user_id === authStore.user?.id)).length) - 2 }}
+                <span v-if="event.teams.length > 2" class="text-xs text-slate-400">
+                  +{{ event.teams.length - 2 }}
                 </span>
               </template>
               <span v-else class="text-xs text-slate-400">No Teams</span>
@@ -179,7 +178,7 @@
         <button @click="confirmGoBack" class="px-4 py-2 bg-white border border-gray-300 text-slate-600 rounded-lg font-medium hover:bg-gray-50 transition-colors">
           Back
         </button>
-        <button v-if="canEdit" @click="saveEvent" :disabled="isSaving" class="px-4 py-2 bg-blue-600 text-white rounded-lg font-medium hover:bg-blue-700 shadow-sm transition-colors flex items-center gap-2 disabled:bg-blue-400">
+        <button @click="saveEvent" :disabled="isSaving" class="px-4 py-2 bg-blue-600 text-white rounded-lg font-medium hover:bg-blue-700 shadow-sm transition-colors flex items-center gap-2 disabled:bg-blue-400">
           <svg v-if="isSaving" class="w-4 h-4 animate-spin" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
             <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
             <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
@@ -202,29 +201,29 @@
             <div class="space-y-4">
               <div>
                 <label class="block text-xs font-semibold text-slate-500 uppercase tracking-wider mb-2">Event Name</label>
-                <input v-model="form.name" type="text" :readonly="!canEdit" :class="canEdit ? 'bg-slate-50' : 'bg-transparent border-transparent cursor-default px-0 font-bold text-slate-900'" class="w-full px-3 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none text-sm font-medium transition-all">
+                <input v-model="form.name" type="text" class="w-full px-3 py-2 bg-slate-50 border border-gray-200 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none text-sm font-medium transition-all">
               </div>
               <div>
                 <label class="block text-xs font-semibold text-slate-500 uppercase tracking-wider mb-2">Description</label>
-                <textarea v-model="form.description" rows="3" :readonly="!canEdit" :class="canEdit ? 'bg-slate-50' : 'bg-transparent border-transparent cursor-default px-0 text-slate-600'" class="w-full px-3 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none text-sm transition-all"></textarea>
+                <textarea v-model="form.description" rows="3" class="w-full px-3 py-2 bg-slate-50 border border-gray-200 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none text-sm transition-all"></textarea>
               </div>
               <div>
                 <label class="block text-xs font-semibold text-slate-500 uppercase tracking-wider mb-2">Duration</label>
                 <div class="space-y-2">
                   <div>
                     <label class="block text-[10px] text-slate-400 mb-1">Start Time</label>
-                    <input type="datetime-local" v-model="form.start_time" :readonly="!canEdit" :class="canEdit ? 'bg-slate-50' : 'bg-transparent border-transparent cursor-default px-0 text-slate-600'" class="w-full px-3 py-2 border border-gray-200 rounded-lg text-sm focus:ring-2 focus:ring-blue-500 outline-none transition-all">
+                    <input type="datetime-local" v-model="form.start_time" class="w-full px-3 py-2 bg-slate-50 border border-gray-200 rounded-lg text-sm focus:ring-2 focus:ring-blue-500 outline-none transition-all">
                   </div>
                   <div>
                     <label class="block text-[10px] text-slate-400 mb-1">End Time</label>
-                    <input type="datetime-local" v-model="form.end_time" :readonly="!canEdit" :class="canEdit ? 'bg-slate-50' : 'bg-transparent border-transparent cursor-default px-0 text-slate-600'" class="w-full px-3 py-2 border border-gray-200 rounded-lg text-sm focus:ring-2 focus:ring-blue-500 outline-none transition-all">
+                    <input type="datetime-local" v-model="form.end_time" class="w-full px-3 py-2 bg-slate-50 border border-gray-200 rounded-lg text-sm focus:ring-2 focus:ring-blue-500 outline-none transition-all">
                   </div>
                 </div>
               </div>
             </div>
           </div>
 
-          <div v-if="canEdit" class="pt-6 border-t border-gray-100">
+          <div class="pt-6 border-t border-gray-100">
             <h3 class="text-sm font-bold text-slate-800 mb-4 flex items-center gap-2">
               <i data-lucide="pie-chart" class="w-4 h-4 text-emerald-500"></i>
               Budget Overview
@@ -302,17 +301,17 @@
               <div class="flex justify-between items-end mb-6">
                 <div>
                   <h2 class="text-lg font-bold text-slate-800">Team List</h2>
-                  <p class="text-sm text-slate-500">{{ canEdit ? 'Define functional groups and budget limits.' : 'View team assignments.' }}</p>
+                  <p class="text-sm text-slate-500">Define functional groups and budget limits.</p>
                 </div>
-                <button v-if="canEdit" @click="openTeamModal" class="flex items-center gap-2 px-4 py-2 bg-white border border-gray-300 text-slate-700 rounded-lg hover:bg-gray-50 transition-colors shadow-sm text-sm font-medium">
+                <button @click="openTeamModal" class="flex items-center gap-2 px-4 py-2 bg-white border border-gray-300 text-slate-700 rounded-lg hover:bg-gray-50 transition-colors shadow-sm text-sm font-medium">
                   <i data-lucide="plus" class="w-4 h-4"></i> Add Team
                 </button>
               </div>
 
               <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-                <div v-for="(team, index) in filteredTeams" :key="team.id || index" class="bg-white rounded-xl p-5 border border-gray-200 shadow-sm hover:shadow-md transition-all group relative">
+                <div v-for="(team, index) in form.teams" :key="team.id || index" class="bg-white rounded-xl p-5 border border-gray-200 shadow-sm hover:shadow-md transition-all group relative">
                   <!-- Delete Action -->
-                  <div v-if="canEdit" class="absolute top-4 right-4 opacity-0 group-hover:opacity-100 transition-opacity">
+                  <div class="absolute top-4 right-4 opacity-0 group-hover:opacity-100 transition-opacity">
                     <button @click.stop="confirmDeleteTeam(index)" class="p-1.5 text-slate-400 hover:text-rose-600 rounded hover:bg-rose-50" title="Delete Team">
                       <svg class="w-4 h-4" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
@@ -323,12 +322,12 @@
                   <div class="flex items-center gap-3 mb-4">
                     <div :class="`w-2 h-10 rounded-full ${getTeamColorBg(index)}`"></div>
                     <div class="flex-1 min-w-0">
-                      <input v-model="team.name" :readonly="!canEdit" placeholder="Team Name" :class="canEdit ? 'border-b border-transparent hover:border-gray-200 focus:border-blue-500' : 'border-none cursor-default pb-2'" class="text-base font-bold text-slate-800 bg-transparent outline-none w-full pb-1 transition-all">
+                      <input v-model="team.name" placeholder="Team Name" class="text-base font-bold text-slate-800 bg-transparent border-b border-transparent hover:border-gray-200 focus:border-blue-500 outline-none w-full pb-1 transition-all">
                       <span class="text-xs text-slate-400 font-mono">ID: {{ team.id || 'new' }}</span>
                     </div>
                   </div>
 
-                  <div v-if="canEdit" class="bg-slate-50 rounded-lg p-3 mb-4 border border-slate-100">
+                  <div class="bg-slate-50 rounded-lg p-3 mb-4 border border-slate-100">
                     <div class="flex justify-between items-center mb-1">
                       <span class="text-xs text-slate-500 font-medium">Budget</span>
                       <div class="text-right">
@@ -378,7 +377,7 @@
                 </div>
                 
                 <!-- Add New Card -->
-                <button v-if="canEdit" @click="openTeamModal" class="border-2 border-dashed border-gray-200 rounded-xl p-5 flex flex-col items-center justify-center text-slate-400 hover:border-blue-400 hover:text-blue-500 hover:bg-blue-50/30 transition-all min-h-[160px]">
+                <button @click="openTeamModal" class="border-2 border-dashed border-gray-200 rounded-xl p-5 flex flex-col items-center justify-center text-slate-400 hover:border-blue-400 hover:text-blue-500 hover:bg-blue-50/30 transition-all min-h-[160px]">
                   <div class="w-10 h-10 rounded-full bg-gray-50 flex items-center justify-center mb-2">
                     <i data-lucide="plus" class="w-5 h-5"></i>
                   </div>
@@ -679,30 +678,6 @@ const isEditing = computed(() => !!editingId.value);
 const canEdit = computed(() => {
   const role = authStore.user?.role?.name;
   return role === 'Admin' || role === 'Superuser';
-});
-
-const filteredEvents = computed(() => {
-  if (canEdit.value) return events.value;
-  const currentUserId = authStore.user?.id;
-  if (!currentUserId) return [];
-  
-  // Filter events to only show those where the member belongs to at least one team
-  return events.value.filter(event => 
-    event.teams && event.teams.some(team => 
-      (team.team_users || []).some(tu => tu.user_id === currentUserId)
-    )
-  );
-});
-
-const filteredTeams = computed(() => {
-  if (canEdit.value) return form.value.teams;
-  const currentUserId = authStore.user?.id;
-  if (!currentUserId) return [];
-  
-  // Filter teams in the edit panel to only show those the current user belongs to
-  return form.value.teams.filter(team => 
-    (team.team_users || []).some(tu => tu.user_id === currentUserId)
-  );
 });
 
 const totalBudget = computed(() => {
@@ -1166,10 +1141,6 @@ async function saveEvent() {
 
 // Go back confirmation
 function confirmGoBack() {
-  if (!canEdit.value) {
-    executeGoBack();
-    return;
-  }
   showBackConfirm.value = true;
 }
 
