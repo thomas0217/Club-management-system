@@ -11,6 +11,7 @@ export const useAuthStore = defineStore('auth', () => {
   const isAuthenticated = computed(() => !!token.value);
   const isAdmin = computed(() => user.value?.role?.name === 'Admin');
   const isSuperuser = computed(() => user.value?.role?.name === 'Superuser');
+  const canManageTransactions = computed(() => isAdmin.value || isSuperuser.value);
 
   async function fetchUser() {
     if (!token.value) return;
@@ -50,5 +51,5 @@ export const useAuthStore = defineStore('auth', () => {
     fetchUser();
   }
 
-  return { token, user, isAuthenticated, isAdmin, isSuperuser, login, logout, fetchUser };
+  return { token, user, isAuthenticated, isAdmin, isSuperuser, canManageTransactions, login, logout, fetchUser };
 });

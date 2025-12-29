@@ -30,7 +30,7 @@ func (r *ReimbursementRepository) Create(reimbursement *models.Reimbursement) er
 func (r *ReimbursementRepository) GetAll(includeArchived bool) ([]models.Reimbursement, error) {
 	var reimbursements []models.Reimbursement
 
-	q := r.db.Preload("Adder").Preload("Team").Preload("Event").Model(&models.Reimbursement{})
+	q := r.db.Preload("Adder").Preload("Team").Preload("Event").Preload("Receipts").Model(&models.Reimbursement{})
 	if !includeArchived {
 		q = q.Where("is_archived = ?", false)
 	}

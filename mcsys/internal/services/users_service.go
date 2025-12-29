@@ -29,6 +29,10 @@ func (s *UserService) Login(account, password string) (string, error) {
 		return "", errors.New("wrong password")
 	}
 
+	if user.Role.Name == "Forbidden" {
+		return "", errors.New("account forbidden")
+	}
+
 	// Generate JWT
 	token := jwt.NewWithClaims(jwt.SigningMethodHS256, jwt.MapClaims{
 		"user_id": user.ID,

@@ -15,6 +15,8 @@ type Config struct {
 	AdminAccount  string
 	AdminPassword string
 	ReimTypes     []string
+	UploadDir     string
+	MaxFileSizeMB int64
 }
 
 type DatabaseConfig struct {
@@ -44,6 +46,8 @@ func Load() *Config {
 		AdminAccount:  getEnv("ADMIN_ACCOUNT", "admin"),
 		AdminPassword: getEnv("ADMIN_PASSWORD", "admin123"),
 		ReimTypes:     []string{"Alcohol", "Ice", "Food", "Transport", "Equipment", "Other"},
+		UploadDir:     getEnv("UPLOAD_DIR", "./uploads/receipts"),
+		MaxFileSizeMB: 10,
 	}
 
 	if cfg.DatabaseURL == "" && (cfg.Database.Host == "" || cfg.Database.User == "" || cfg.Database.Password == "" || cfg.Database.Name == "" || cfg.Database.Port == "") {

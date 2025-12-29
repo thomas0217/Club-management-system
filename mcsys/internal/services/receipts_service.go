@@ -32,3 +32,11 @@ func (s *ReceiptService) Update(receipt *models.Receipt) error {
 func (s *ReceiptService) Delete(id int) error {
 	return s.repo.Delete(id)
 }
+
+func (s *ReceiptService) GetByReimbursementID(reimID int) ([]models.Receipt, error) {
+	return s.repo.GetByReimbursementID(reimID)
+}
+
+func (s *ReceiptService) DeleteByReimbursementID(reimID int) error {
+	return s.repo.DeleteByReimbursementID(reimID)
+}

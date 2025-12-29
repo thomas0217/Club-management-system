@@ -97,6 +97,7 @@ const handleLogin = async () => {
     const errorMap: Record<string, string> = {
       'account not found': 'Account not found. Please verify your account credentials.',
       'wrong password': 'Incorrect password. Please try again.',
+      'account forbidden': 'This account has been suspended. Please contact the administrator.',
       'Invalid request': 'Invalid request. Please check your input.',
     };
     error.value = errorMap[errorMessage] || 'Login failed. Please check your account and password.';
