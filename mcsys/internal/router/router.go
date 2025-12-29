@@ -1,6 +1,7 @@
 package router
 
 import (
+	"database/sql"
 	"mcsys/internal/config"
 	"mcsys/internal/controllers"
 	"mcsys/internal/middlewares"
@@ -8,10 +9,9 @@ import (
 	"mcsys/internal/services"
 
 	"github.com/gin-gonic/gin"
-	"gorm.io/gorm"
 )
 
-func SetupRouter(db *gorm.DB, cfg *config.Config) *gin.Engine {
+func SetupRouter(db *sql.DB, cfg *config.Config) *gin.Engine {
 	r := gin.Default()
 
 	// Middleware
@@ -140,7 +140,7 @@ func SetupRouter(db *gorm.DB, cfg *config.Config) *gin.Engine {
 		api.POST("/reimbursements/:id/approve", middlewares.RBACMiddleware(db, "reimbursements", "update"), reimbursementCtrl.Approve)
 		api.DELETE("/reimbursements/:id", middlewares.RBACMiddleware(db, "reimbursements", "delete"), reimbursementCtrl.Delete)
 		api.POST("/reimbursements/:id/archive", middlewares.RBACMiddleware(db, "reimbursements", "update"), reimbursementCtrl.Archive)
-		api.POST("/reimbursements/:id/unarchive", middlewares.RBACMiddleware(db, "reimbursements", "update"), reimbursementCtrl.Unarchive) // 可選
+		api.POST("/reimbursements/:id/unarchive", middlewares.RBACMiddleware(db, "reimbursements", "update"), reimbursementCtrl.Unarchive)
 
 		// Receipts
 		api.POST("/receipts", middlewares.RBACMiddleware(db, "receipts", "create"), receiptCtrl.Create)
@@ -150,7 +150,14 @@ func SetupRouter(db *gorm.DB, cfg *config.Config) *gin.Engine {
 		api.GET("/receipts/:id", middlewares.RBACMiddleware(db, "receipts", "read"), receiptCtrl.GetByID)
 		api.PUT("/receipts/:id", middlewares.RBACMiddleware(db, "receipts", "update"), receiptCtrl.Update)
 		api.DELETE("/receipts/:id", middlewares.RBACMiddleware(db, "receipts", "delete"), receiptCtrl.Delete)
+
+		// Receipt file upload (on reimbursements)
+		api.POST("/reimbursements/:id/receipts", middlewares.RBACMiddleware(db, "receipts", "create"), reimbursementCtrl.UploadReceipt)
+		api.DELETE("/reimbursements/:id/receipts/:receipt_id", middlewares.RBACMiddleware(db, "receipts", "delete"), reimbursementCtrl.DeleteReceipt)
 	}
+
+	// Static file serving for uploaded receipts
+	r.Static("/uploads", "./uploads")
 
 	return r
 }

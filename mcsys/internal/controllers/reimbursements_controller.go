@@ -1,12 +1,15 @@
 package controllers
 
 import (
+	"fmt"
 	"mcsys/internal/models"
 	"mcsys/internal/services"
 	"net/http"
+	"os"
+	"path/filepath"
 	"strconv"
-
 	"strings"
+	"time"
 
 	"github.com/gin-gonic/gin"
 )
@@ -14,10 +17,11 @@ import (
 type ReimbursementController struct {
 	service         *services.ReimbursementService
 	teamUserService *services.TeamUserService
+	receiptService  *services.ReceiptService
 }
 
-func NewReimbursementController(service *services.ReimbursementService, teamUserService *services.TeamUserService) *ReimbursementController {
-	return &ReimbursementController{service: service, teamUserService: teamUserService}
+func NewReimbursementController(service *services.ReimbursementService, teamUserService *services.TeamUserService, receiptService *services.ReceiptService) *ReimbursementController {
+	return &ReimbursementController{service: service, teamUserService: teamUserService, receiptService: receiptService}
 }
 
 func (ctrl *ReimbursementController) Create(c *gin.Context) {
@@ -296,6 +300,106 @@ func (ctrl *ReimbursementController) GetMyTeams(c *gin.Context) {
 	}
 
 	c.JSON(http.StatusOK, teamUsers)
+}
+
+// UploadReceipt handles file upload for reimbursement receipts
+func (ctrl *ReimbursementController) UploadReceipt(c *gin.Context) {
+	// Get reimbursement ID from URL
+	reimID, err := strconv.Atoi(c.Param("id"))
+	if err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid reimbursement ID"})
+		return
+	}
+
+	// Verify reimbursement exists
+	_, err = ctrl.service.GetByID(reimID)
+	if err != nil {
+		c.JSON(http.StatusNotFound, gin.H{"error": "Reimbursement not found"})
+		return
+	}
+
+	// Get uploaded file
+	file, err := c.FormFile("file")
+	if err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "No file uploaded"})
+		return
+	}
+
+	// Validate file size (max 5MB)
+	if file.Size > 5*1024*1024 {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "File size exceeds 5MB limit"})
+		return
+	}
+
+	// Validate file extension
+	ext := strings.ToLower(filepath.Ext(file.Filename))
+	allowedExts := map[string]bool{".jpg": true, ".jpeg": true, ".png": true, ".pdf": true}
+	if !allowedExts[ext] {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "File type not allowed. Only JPG, PNG, and PDF are accepted"})
+		return
+	}
+
+	// Create upload directory if it doesn't exist
+	uploadDir := "uploads/receipts"
+	if err := os.MkdirAll(uploadDir, 0755); err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to create upload directory"})
+		return
+	}
+
+	// Generate unique filename
+	timestamp := time.Now().UnixNano()
+	filename := fmt.Sprintf("%d_%d%s", reimID, timestamp, ext)
+	filePath := filepath.Join(uploadDir, filename)
+
+	// Save file to disk
+	if err := c.SaveUploadedFile(file, filePath); err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to save file"})
+		return
+	}
+
+	// Create receipt record in database
+	receipt := &models.Receipt{
+		Path:     "/" + filepath.ToSlash(filePath), // Convert to forward slashes for URL
+		Uploaded: time.Now(),
+		ReimID:   reimID,
+	}
+
+	if err := ctrl.receiptService.Create(receipt); err != nil {
+		// Clean up the file if database insert fails
+		os.Remove(filePath)
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to save receipt record"})
+		return
+	}
+
+	c.JSON(http.StatusCreated, receipt)
+}
+
+// DeleteReceipt removes a receipt and its associated file
+func (ctrl *ReimbursementController) DeleteReceipt(c *gin.Context) {
+	receiptID, err := strconv.Atoi(c.Param("receipt_id"))
+	if err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid receipt ID"})
+		return
+	}
+
+	// Get the receipt to find the file path
+	receipt, err := ctrl.receiptService.GetByID(receiptID)
+	if err != nil {
+		c.JSON(http.StatusNotFound, gin.H{"error": "Receipt not found"})
+		return
+	}
+
+	// Delete from database first
+	if err := ctrl.receiptService.Delete(receiptID); err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to delete receipt"})
+		return
+	}
+
+	// Remove file from disk (ignore errors as the DB record is already deleted)
+	filePath := strings.TrimPrefix(receipt.Path, "/")
+	os.Remove(filePath)
+
+	c.JSON(http.StatusOK, gin.H{"message": "Receipt deleted"})
 }
 
 //

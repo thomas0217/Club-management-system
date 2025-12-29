@@ -463,7 +463,7 @@ import Swal from 'sweetalert2';
 useLucideIcons();
 
 const reimbursements = ref<Reimbursement[]>([]);
-const events = ref<Event[]>([]);
+const events = ref<EventModel[]>([]);
 const teams = ref<Team[]>([]);
 const myTeams = ref<TeamUser[]>([]); // Teams the current user belongs to
 const loading = ref<boolean>(true);
@@ -835,9 +835,109 @@ async function openModal(reim?: Reimbursement) {
   showModal.value = true
 }
 
+// ========== Receipt Functions ==========
 
+function viewReceipt(receipt: Receipt) {
+  const url = getReceiptUrl(receipt.path);
+  window.open(url, '_blank');
+}
 
+// ========== Receipt Upload Functions ==========
+
+function handleFileSelect(event: Event) {
+  const input = event.target as HTMLInputElement;
+  if (input.files) {
+    const newFiles = Array.from(input.files);
+    // Validate file size (5MB limit)
+    const validFiles = newFiles.filter(file => {
+      if (file.size > 5 * 1024 * 1024) {
+        Swal.fire({
+          title: 'File Too Large',
+          text: `${file.name} exceeds 5MB limit`,
+          icon: 'warning',
+          confirmButtonText: 'OK',
+          buttonsStyling: false,
+          customClass: {
+            popup: 'rounded-2xl shadow-2xl',
+            confirmButton: 'px-6 py-3 rounded-xl bg-blue-600 text-white font-semibold hover:bg-blue-700',
+          },
+        });
+        return false;
+      }
+      return true;
+    });
+    selectedFiles.value = [...selectedFiles.value, ...validFiles];
+  }
+  // Reset input to allow selecting the same file again
+  input.value = '';
+}
+
+function removeSelectedFile(index: number) {
+  selectedFiles.value.splice(index, 1);
+}
+
+function isImageFile(file: File): boolean {
+  return file.type.startsWith('image/');
+}
+
+function isImagePath(path: string): boolean {
+  const ext = path.toLowerCase().split('.').pop();
+  return ['jpg', 'jpeg', 'png', 'gif', 'webp'].includes(ext || '');
+}
+
+function getFilePreviewUrl(file: File): string {
+  return URL.createObjectURL(file);
+}
+
+function getReceiptUrl(path: string): string {
+  // Path is like /uploads/receipts/xxx.pdf - serve from backend
+  return `http://localhost:8080${path}`;
+}
+
+async function deleteExistingReceipt(receiptId: number) {
+  if (!editingId.value) return;
   
+  const ok = await confirmDanger(
+    'Delete Receipt?',
+    'This will permanently remove the receipt file.',
+    'Delete'
+  );
+  if (!ok) return;
+
+  try {
+    await api.delete(`/reimbursements/${editingId.value}/receipts/${receiptId}`);
+    existingReceipts.value = existingReceipts.value.filter(r => r.id !== receiptId);
+  } catch (err) {
+    console.error('Failed to delete receipt', err);
+    await Swal.fire({
+      title: 'Error',
+      text: 'Failed to delete receipt',
+      icon: 'error',
+      confirmButtonText: 'OK',
+      buttonsStyling: false,
+      customClass: {
+        popup: 'rounded-2xl shadow-2xl',
+        confirmButton: 'px-6 py-3 rounded-xl bg-blue-600 text-white font-semibold hover:bg-blue-700',
+      },
+    });
+  }
+}
+
+async function uploadReceipts(reimId: number) {
+  for (const file of selectedFiles.value) {
+    const formData = new FormData();
+    formData.append('file', file);
+    
+    try {
+      await api.post(`/reimbursements/${reimId}/receipts`, formData, {
+        headers: { 'Content-Type': 'multipart/form-data' }
+      });
+    } catch (err) {
+      console.error(`Failed to upload ${file.name}`, err);
+    }
+  }
+  selectedFiles.value = [];
+}
 
 function closeModal() {
   showModal.value = false;
