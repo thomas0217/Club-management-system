@@ -50,12 +50,15 @@ func SetupRouter(db *sql.DB, cfg *config.Config) *gin.Engine {
 	teamUserCtrl := controllers.NewTeamUserController(teamUserService)
 	eventCtrl := controllers.NewEventController(eventService)
 	transactionCtrl := controllers.NewTransactionController(transactionService)
-	reimbursementCtrl := controllers.NewReimbursementController(reimbursementService, teamUserService, receiptService)
-	receiptCtrl := controllers.NewReceiptController(receiptService)
+	reimbursementCtrl := controllers.NewReimbursementController(reimbursementService, teamUserService)
+	receiptCtrl := controllers.NewReceiptController(receiptService, cfg)
 
 	r.GET("/ping", func(c *gin.Context) {
 		c.JSON(200, gin.H{"message": "pong"})
 	})
+
+	// Static file serving for uploaded receipts
+	r.Static("/uploads", "./uploads")
 
 	// Public Routes
 	r.POST("/api/v1/login", userCtrl.Login)
@@ -141,7 +144,9 @@ func SetupRouter(db *sql.DB, cfg *config.Config) *gin.Engine {
 
 		// Receipts
 		api.POST("/receipts", middlewares.RBACMiddleware(db, "receipts", "create"), receiptCtrl.Create)
+		api.POST("/receipts/upload", middlewares.RBACMiddleware(db, "receipts", "create"), receiptCtrl.Upload)
 		api.GET("/receipts", middlewares.RBACMiddleware(db, "receipts", "read"), receiptCtrl.GetAll)
+		api.GET("/receipts/by-reimbursement/:reim_id", middlewares.RBACMiddleware(db, "receipts", "read"), receiptCtrl.GetByReimbursement)
 		api.GET("/receipts/:id", middlewares.RBACMiddleware(db, "receipts", "read"), receiptCtrl.GetByID)
 		api.PUT("/receipts/:id", middlewares.RBACMiddleware(db, "receipts", "update"), receiptCtrl.Update)
 		api.DELETE("/receipts/:id", middlewares.RBACMiddleware(db, "receipts", "delete"), receiptCtrl.Delete)

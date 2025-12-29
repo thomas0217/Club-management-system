@@ -29,3 +29,6 @@ Thumbs.db
 
 # Migrations (if generated)
 migrations/*.sql
+
+# Uploaded files
+uploads/

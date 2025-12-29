@@ -100,3 +100,13 @@ func (r *ReceiptRepository) GetByReimID(reimID int) ([]models.Receipt, error) {
 
 	return receipts, rows.Err()
 }
+
+func (r *ReceiptRepository) GetByReimbursementID(reimID int) ([]models.Receipt, error) {
+	var receipts []models.Receipt
+	err := r.db.Where("reim_id = ?", reimID).Find(&receipts).Error
+	return receipts, err
+}
+
+func (r *ReceiptRepository) DeleteByReimbursementID(reimID int) error {
+	return r.db.Where("reim_id = ?", reimID).Delete(&models.Receipt{}).Error
+}

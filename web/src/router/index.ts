@@ -49,11 +49,12 @@ const router = createRouter({
           component: () => import('../views/ReimbursementArchive.vue'),
           meta: { requiresAdmin: true }
         },
-        
+
         {
           path: 'transactions',
           name: 'transactions',
           component: () => import('../views/TransactionManagement.vue'),
+          meta: { requiresSuperuser: true }
         }
       ]
     }
@@ -62,7 +63,7 @@ const router = createRouter({
 
 router.beforeEach(async (to, _from, next) => {
   const authStore = useAuthStore();
-  
+
   // Wait for user to be fetched if token exists but user is null
   if (authStore.token && !authStore.user) {
     await authStore.fetchUser();
@@ -73,7 +74,9 @@ router.beforeEach(async (to, _from, next) => {
   } else if (to.meta.guest && authStore.isAuthenticated) {
     next('/');
   } else if (to.meta.requiresAdmin && !authStore.isAdmin) {
-    next('/'); // Redirect to home if not admin
+    next('/');
+  } else if (to.meta.requiresSuperuser && !authStore.canManageTransactions) {
+    next('/');
   } else {
     next();
   }
